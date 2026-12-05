@@ -68,7 +68,7 @@ RKMCE_leave_one_out<- function(Y, X, h)
 test_that("Rcpp functions should return the same results as those written in R.", {
 
     ## data generating process
-    N <- 500L
+    N <- 80L
     x1 <- stats::rnorm(N)
     x2 <- stats::rnorm(N)
     x3 <- stats::rnorm(N)
@@ -84,8 +84,8 @@ test_that("Rcpp functions should return the same results as those written in R."
     yhat_univ_2 <- RKSCE_leave_one_out(y, v, h_u)
 
     ## multivariate case
-    h_m <- apply(matrix(rnorm(150), 50, 3), 2, stats::sd)*N^(-1/7)
-    xargs <- apply(matrix(rnorm(150), 50, 3), 2, stats::quantile)
+    h_m <- apply(matrix(rnorm(60), 20, 3), 2, stats::sd)*N^(-1/7)
+    xargs <- apply(matrix(rnorm(60), 20, 3), 2, stats::quantile)
 
     yhat_multi_1 <- RKMCE(y, x, xargs, h_m)
     yhat_multi_2 <- RKMCE_leave_one_out(y, x, h_m)

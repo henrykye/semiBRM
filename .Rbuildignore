@@ -7,3 +7,4 @@
 ^\.Rprofile$
 ^reading$
 ^cran-comments\.md$
+^\.github$

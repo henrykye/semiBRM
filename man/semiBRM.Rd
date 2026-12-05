@@ -4,117 +4,96 @@
 \alias{semiBRM}
 \alias{semiBRM.default}
 \alias{semiBRM.formula}
-\title{Semiparametric binary response model: Parameter estimation}
+\title{Semiparametric binary response model}
 \usage{
-\method{semiBRM}{default}(x, y, r = 1/6.01, tau = 0.025, ...)
+semiBRM(x, ...)
 
-\method{semiBRM}{formula}(formula, data, r = 1/6.01, tau = 0.025, ...)
+\method{semiBRM}{default}(x, y, r = 1/6.01, tau = 0.025, normalize = 1L, sign = "auto", ...)
+
+\method{semiBRM}{formula}(
+  formula,
+  data,
+  subset,
+  na.action = na.omit,
+  r = 1/6.01,
+  tau = 0.025,
+  normalize = 1L,
+  sign = "auto",
+  ...
+)
 }
 \arguments{
-\item{x}{a numeric matrix of explanatory variables.}
+\item{x}{a numeric design matrix, or a formula.}
 
-\item{y}{a vector of integer, numeric, or factor of binary response outcomes, taking either 1 or 0 only.}
+\item{...}{further arguments passed to \code{\link[maxLik]{maxLik}},
+including \code{control}.}
 
-\item{r}{a numeric number that controls the size of Silverman's rule-of-thumb bandwidth,
-\code{h = sd(x)*N^(-r)}.}
+\item{y}{a binary response: 0/1 numeric, logical, or a two-level factor.
+For a factor, the second level is the success class, as in
+\code{\link[stats]{glm}}.}
 
-\item{tau}{a numeric indicating cut-off levels for trimming in
-\code{\link[=TrimmingIndicator]{TrimmingIndicator}(X,f)}, which assigns 1L to the
-values in \code{X} lying between \code{tau}*100 and (1-\code{tau})*100 -th
-percentiles and 0L to those outside this range.}
+\item{r}{positive exponent in the estimation bandwidth
+\eqn{h = 1.06 \sigma(v) n^{-r}}. The default \code{1/6.01} is the
+Silverman exponent used for \eqn{\sqrt{n}}-consistent slope ratios.}
 
-\item{...}{further arguments in "\code{\link[maxLik:maxLik]{maxLik::maxLik}}" such as \code{control}.}
+\item{tau}{trimming level passed to \code{\link{TrimmingIndicator}}. The
+pilot step trims on the continuous columns of \code{x}; the primary step
+trims on the pilot index. The default \code{0.025} keeps the central
+95 percent of that index.}
 
-\item{formula}{a formula describing the model to be fitted..}
+\item{normalize}{column index or name of the continuous regressor whose
+coefficient is normalized. The default is the first column.}
 
-\item{data}{a data.frame containing variables in \code{formula}.}
+\item{sign}{normalization sign. \code{"auto"} matches the sign of a probit
+pilot so the index points the same way as the probit fit. \code{"positive"}
+and \code{1} fix the anchor coefficient at \eqn{+1}; \code{"negative"} and
+\eqn{-1} fix it at \eqn{-1}.}
+
+\item{formula}{a model formula. The intercept is dropped.}
+
+\item{data}{a data frame containing the variables in \code{formula}.}
+
+\item{subset}{an optional expression selecting rows of \code{data}.}
+
+\item{na.action}{a function that handles missing values. The default is
+\code{\link[stats]{na.omit}}.}
 }
 \value{
-object of class 'semiBRM' similar to that of 'maxLik' with elements:
-\itemize{
-\item \code{estimate}: estimated parameter values.
-\item \code{log.likelihood}: log likelihood at the estimates.
-\item \code{gradient}: a gradient vector at the estimates.
-\item \code{hessian}: a hessian matrix at the estimates.
-\item \code{code}: return code as detailed in \code{\link[maxLik:maxLik]{maxLik::maxLik}}.
-\item \code{message}: a short message describing return code.
-\item \code{iter}: the number of iterations performed for numerical optimization.
-\item \code{control}: the optimization control parameters as detailed in
-\code{\link[maxLik:maxLik]{maxLik::maxLik}}.
-\item \code{model}: the model frame.
-\item \code{r}: the bandwidth parameter for Silverman's rule-of-thumb bandwidth.
-\item \code{trimming.level}: the trimming cutoff level, which is \code{tau} in function argument.
-\item \code{call}: the matched call.
-\item \code{formula}: the formula entered for estimation.
-}
+An object of class \code{semiBRM}. \code{coef()} returns the full
+coefficient vector, including the normalized anchor.
+\code{estimate} stores the free coefficients only.
 }
 \description{
-This implements quasi maximum likelihood estimation for parameters in semiparametric binary
-response models.
+Quasi-maximum likelihood for the Klein and Spady (1993) single-index
+binary response model. The intercept is omitted. One continuous
+regressor, selected by \code{normalize}, is fixed at \eqn{\pm 1}
+(\code{sign}); the remaining coefficients are ratios to that regressor.
 }
 \details{
-This is the main function in the pacakge that performs parameter estimation of
-semiparametric binary response models. It can take as arguments either matrix \code{x} and
-vector \code{y} or \code{formula} and \code{data} to run estimation (see Examples below). The
-default setup is reasonably good so that simply offering \code{x} and \code{y} or
-\code{formula} and \code{data} would be enough in many cases.
+Estimation is two-step, as in Klein and Spady (1993). A pilot fit is
+trimmed on the raw continuous covariates. The primary fit is trimmed on
+the pilot index and is maximized by BFGS with an analytical score. The
+bandwidth is recomputed from the current index at every trial value, and
+the score accounts for that dependence.
 
-Currently, only a single index model for binary outcome \code{y} is allowed. Importantly,
-the first explanatory variable should be the one whose coefficient is strongly believed to be
-different from zero, as the coefficients of other variables will be rescaled by that
-of the first explanatory variable in estimation. This rescaling is unavoidable
-in semiparametric approaches while it has "no" impact on estimation of conditional probability,
-\code{Pr{y=1|x}}. The parameter estimates are found in quasi maximum likelihood estimation
-using \code{\link[maxLik:maxLik]{maxLik::maxLik}} with BFGS method in place.
-
-The theory in \insertCite{klein1993efficient;textual}{semiBRM} needs a well-defined trimming
-indicator of 'index' that trims out boundary points to ensure a compact support. For it,
-this runs estimation twice, as recommended in the paper, with the first estimation as 'pilot'
-version and with the second one as the primary one. In the pilot version, the initial trimming
-indicator is generated based on the original set of explanatory variables \code{x}, dropping out
-observations near boundaries in any of the explanatory variables \code{x}, where observations
-lying outside \code{[}\code{trimming.level*100}, \code{(1-trimming.level)*100}\verb{]} percentiles are
-considered as being near boundaries, with the default value \code{trimming.level = 0.025}. Then,
-the coefficient estimates of the pilot version are used to form the index, the linear combination
-of explanatory variables with the estimated coefficients from the pilot version. Finally,
-the trimming indicator for the primary version is generated from it at \code{trimming.level} and
-taken to the log-likelihood function for parameter estimation.
-
-The Silverman's rule of thumb bandwidth is put in place for the Nadaraya-Watson estimator, which
-computes conditional probabilities. The bandwidth size is controlled by \code{r} with default value
-\code{r = 6.01}, which satisfies conditions for consistency and asymptotic normality.
-
-The package deploys OpenMP here, parallelizing computation of the Nadaraya-Watson estimator over
-data points. The default value of the number of threads is \code{parallel::detectCores()-1L}.
-To change it manually, please use \code{\link{set_num_threads}(x)}. Note that this affects all
-functions that employ the Nadaraya-Watson estimator in the package. If set to be 1L,
-multithreading will not be used.
+The anchor regressor must be continuous. Binary and factor columns are
+legal as free regressors, but not as the normalizing variable.
 }
 \examples{
-# data generating process
-N <- 500L
-X1 <- rnorm(N)
-X2 <- (X1 + 2*rnorm(N))/sqrt(5) + 1
-X3 <- rnorm(N)^2/sqrt(2)
-X <- cbind(X1, X2, X3)
-beta <- c(2, 2, -1, -1)
-V <- as.vector(cbind(X, 1)\%*\%beta)
-Y <- ifelse(V >= rnorm(N), 1L, 0L)
-
-# identifiable set of parameters
-ests_true <- c(1, -.5)
-
-# using matrix/vector
-qmle0 <- semiBRM(x = X, y = Y, control = list(iterlim = 50))
-
-# using formula and data
-data <- data.frame(Y, X1, X2, X3)
-qmle1 <- semiBRM(Y ~ X1 + X2 + X3, data = data, control = list(iterlim = 50))
+set.seed(1)
+n <- 80
+x1 <- rnorm(n)
+x2 <- rnorm(n)
+y <- as.integer(x1 - 0.5 * x2 + rnorm(n) > 0)
+fit <- semiBRM(y ~ x1 + x2, control = list(iterlim = 15))
+coef(fit)
 
 }
 \references{
+\insertCite{klein1993efficient}{semiBRM}
+
 \insertAllCited{}
 }
 \seealso{
-\link{GaussianNadarayaWatsonEstimator}, \link{TrimmingIndicator}
+\link{MarginalEffects}, \link{BandwidthGridSearch}, \link{vcov.semiBRM}
 }

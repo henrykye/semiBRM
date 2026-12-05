@@ -9,7 +9,7 @@ There were no ERRORs or WARNINGs.
 `R CMD check --as-cran` reported 2 NOTEs:
 
 * checking CRAN incoming feasibility ... NOTE
-  Maintainer: 'Hyungil Kye <henrykye301@gmail.com>'
+  Maintainer: 'Henry Kye <henrykye301@gmail.com>'
 
   New submission
 

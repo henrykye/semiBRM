@@ -1,11 +1,7 @@
 Package: semiBRM
 Title: Semiparametric Binary Response Models
 Version: 0.1.0
-Authors@R: 
-    person(given = "Hyungil",
-           family = "Kye",
-           role = c("aut", "cre", "cph"),
-           email = "henrykye301@gmail.com")
+Authors@R: person("Henry", "Kye", email = "henrykye301@gmail.com", role = c("aut", "cre", "cph"))
 Description: Semiparametric single-index estimation for binary responses
     using the Klein and Spady (1993) <doi:10.2307/2951556> quasi-maximum
     likelihood estimator. The link function is left unspecified and estimated

@@ -39,5 +39,5 @@ Useful links:
 
 }
 \author{
-Hyungil Kye \email{henrykye301@gmail.com}
+Henry Kye \email{henrykye301@gmail.com}
 }

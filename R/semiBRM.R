@@ -1,543 +1,641 @@
-#' @importFrom Rdpack reprompt
-NULL
-#> NULL
-
-
-#' Semiparametric Binary Response Models in R
+#' Semiparametric binary response model
 #'
-#' Implementation of semiparametric binary response models theorized in
-#' \insertCite{klein1993efficient;textual}{semiBRM}.
+#' Quasi-maximum likelihood for the Klein and Spady (1993) single-index
+#' binary response model. The intercept is omitted. One continuous
+#' regressor, selected by \code{normalize}, is fixed at \eqn{\pm 1}
+#' (\code{sign}); the remaining coefficients are ratios to that regressor.
 #'
-#' @details
-#' This package offers an implementation of semiparametric binary response models, theorized in
-#' a seminal work in the semiparametric econometrics literature, \insertCite{klein1993efficient;textual}{semiBRM}.
+#' @param x a numeric design matrix, or a formula.
+#' @param y a binary response: 0/1 numeric, logical, or a two-level factor.
+#'   For a factor, the second level is the success class, as in
+#'   \code{\link[stats]{glm}}.
+#' @param formula a model formula. The intercept is dropped.
+#' @param data a data frame containing the variables in \code{formula}.
+#' @param subset an optional expression selecting rows of \code{data}.
+#' @param na.action a function that handles missing values. The default is
+#'   \code{\link[stats]{na.omit}}.
+#' @param r positive exponent in the estimation bandwidth
+#'   \eqn{h = 1.06 \sigma(v) n^{-r}}. The default \code{1/6.01} is the
+#'   Silverman exponent used for \eqn{\sqrt{n}}-consistent slope ratios.
+#' @param tau trimming level passed to \code{\link{TrimmingIndicator}}. The
+#'   pilot step trims on the continuous columns of \code{x}; the primary step
+#'   trims on the pilot index. The default \code{0.025} keeps the central
+#'   95 percent of that index.
+#' @param normalize column index or name of the continuous regressor whose
+#'   coefficient is normalized. The default is the first column.
+#' @param sign normalization sign. \code{"auto"} matches the sign of a probit
+#'   pilot so the index points the same way as the probit fit. \code{"positive"}
+#'   and \code{1} fix the anchor coefficient at \eqn{+1}; \code{"negative"} and
+#'   \eqn{-1} fix it at \eqn{-1}.
+#' @param ... further arguments passed to \code{\link[maxLik]{maxLik}},
+#'   including \code{control}.
 #'
-#' Compared to other related packages that help run non-/semi-parametric analysis,
-#' this reflects the econometrician's perspective to the best, taking conditions
-#' for asymptotic properties seriously. For instance, the default choice of bandwidth size in
-#' the Nadaraya-Watson estimator meets the conditions for square-root N consistency of the coefficient
-#' estimator.
-#'
-#' In turn, this package will be useful in conducing econometric analysis on binary response models.
-#' For example, this package offers computation of marginal effects, which are often the most
-#' important quantity of interest in binary response models in the economics context.
-#'
-#' This is built upon \code{\link[Rcpp:Rcpp-package]{Rcpp}} \insertCite{eddelbuettel2011rcpp}{semiBRM} along with
-#' \code{OpenMP}, speeding up computation of nonparametric conditional expectation over data points.
-#' In author's opinion, the only significant disadvantage of this semiparametric approach to binary
-#' choice models over 'standard' ones such as Probit and Logistic, particularly in the cross-sectional
-#' setup, is high computation costs. In this package, this limitation is meaningfully overcome by
-#' taking advantage of multithreading via \code{OpenMP} in \code{\link[Rcpp:Rcpp-package]{Rcpp}}.
-#'
-#' The econometric theory underlying this package mostly comes from \insertCite{klein1993efficient;textual}{semiBRM}.
-#' However, a few important parts are based on lectures of Prof. Klein at Rutgers University who
-#' wrote that paper. Since \insertCite{klein1993efficient;textual}{semiBRM} was published,
-#' he made several improvements in asymptotic theories. For example, the 'current version' of
-#' asymptotics no longer requires the use of 'higher-order' kernel in the Nadaraya-Watson estimator,
-#' which was asked in the original paper.
-#'
-#' @author Hyungil Kye (Henry) `<`\email{henrykye301@@gmail.com}`>`
-#'
-#' @references
-#' \insertAllCited{}
-#'
-#' @docType package
-#' @name semiBRM-package
-NULL
-#> NULL
-
-
-# constant variable controlling the number of the threads for parallelizing computation
-.pkgglobalenv <- new.env(parent=emptyenv())
-.pkgglobalenv$num.threads <- parallel::detectCores()-1L
-
-
-#' Set the number of threads
-#'
-#' This sets the number of threads to parallelize computation of nonparametric conditional expectation.
-#'
-#' @param x an integer indicating the number of the threads put in place for parallelization.
-#'
-#' @export
-set_num_threads <- function(x = parallel::detectCores()-1L)
-{
-    assign("num.threads", as.integer(round(x)), envir = .pkgglobalenv)
-    return(invisible(NULL))
-}
-
-
-#' Get the number of threads
-#'
-#' This returns the number of threads set to parallelize computation of nonparametric conditional expectation.
-#'
-#' @return an integer indicating the number of the threads set for parallelization.
-#' @export
-get_num_threads <- function()
-{
-    .pkgglobalenv$num.threads
-}
-
-#' @export
-semiBRM <- function(x, ...) UseMethod("semiBRM")
-
-#' Semiparametric binary response model: Parameter estimation
-#'
-#' This implements quasi maximum likelihood estimation for parameters in semiparametric binary
-#' response models.
-#'
-#' @param x a numeric matrix of explanatory variables.
-#' @param y a vector of integer, numeric, or factor of binary response outcomes, taking either 1 or 0 only.
-#' @param formula a formula describing the model to be fitted..
-#' @param data a data.frame containing variables in \code{formula}.
-#' @param r a numeric number that controls the size of Silverman's rule-of-thumb bandwidth,
-#'          \code{h = sd(x)*N^(-r)}.
-#' @param tau a numeric indicating cut-off levels for trimming in
-#'            \code{\link[=TrimmingIndicator]{TrimmingIndicator}(X,f)}, which assigns 1L to the
-#'            values in \code{X} lying between \code{tau}*100 and (1-\code{tau})*100 -th
-#'            percentiles and 0L to those outside this range.
-#'
-#' @param ... further arguments in "\code{\link[maxLik:maxLik]{maxLik::maxLik}}" such as \code{control}.
-#'
-#' @name semiBRM
-#'
-#' @return object of class 'semiBRM' similar to that of 'maxLik' with elements:
-#' \itemize{
-#'   \item \code{estimate}: estimated parameter values.
-#'   \item \code{log.likelihood}: log likelihood at the estimates.
-#'   \item \code{gradient}: a gradient vector at the estimates.
-#'   \item \code{hessian}: a hessian matrix at the estimates.
-#'   \item \code{code}: return code as detailed in \code{\link[maxLik:maxLik]{maxLik::maxLik}}.
-#'   \item \code{message}: a short message describing return code.
-#'   \item \code{iter}: the number of iterations performed for numerical optimization.
-#'   \item \code{control}: the optimization control parameters as detailed in
-#'         \code{\link[maxLik:maxLik]{maxLik::maxLik}}.
-#'   \item \code{model}: the model frame.
-#'   \item \code{r}: the bandwidth parameter for Silverman's rule-of-thumb bandwidth.
-#'   \item \code{trimming.level}: the trimming cutoff level, which is \code{tau} in function argument.
-#'   \item \code{call}: the matched call.
-#'   \item \code{formula}: the formula entered for estimation.
-#' }
+#' @return An object of class \code{semiBRM}. \code{coef()} returns the full
+#'   coefficient vector, including the normalized anchor.
+#'   \code{estimate} stores the free coefficients only.
 #'
 #' @details
-#' This is the main function in the pacakge that performs parameter estimation of
-#' semiparametric binary response models. It can take as arguments either matrix \code{x} and
-#' vector \code{y} or \code{formula} and \code{data} to run estimation (see Examples below). The
-#' default setup is reasonably good so that simply offering \code{x} and \code{y} or
-#' \code{formula} and \code{data} would be enough in many cases.
+#' Estimation is two-step, as in Klein and Spady (1993). A pilot fit is
+#' trimmed on the raw continuous covariates. The primary fit is trimmed on
+#' the pilot index and is maximized by BFGS with an analytical score. The
+#' bandwidth is recomputed from the current index at every trial value, and
+#' the score accounts for that dependence.
 #'
-#' Currently, only a single index model for binary outcome \code{y} is allowed. Importantly,
-#' the first explanatory variable should be the one whose coefficient is strongly believed to be
-#' different from zero, as the coefficients of other variables will be rescaled by that
-#' of the first explanatory variable in estimation. This rescaling is unavoidable
-#' in semiparametric approaches while it has "no" impact on estimation of conditional probability,
-#' \code{Pr{y=1|x}}. The parameter estimates are found in quasi maximum likelihood estimation
-#' using \code{\link[maxLik:maxLik]{maxLik::maxLik}} with BFGS method in place.
+#' The anchor regressor must be continuous. Binary and factor columns are
+#' legal as free regressors, but not as the normalizing variable.
 #'
-#' The theory in \insertCite{klein1993efficient;textual}{semiBRM} needs a well-defined trimming
-#' indicator of 'index' that trims out boundary points to ensure a compact support. For it,
-#' this runs estimation twice, as recommended in the paper, with the first estimation as 'pilot'
-#' version and with the second one as the primary one. In the pilot version, the initial trimming
-#' indicator is generated based on the original set of explanatory variables \code{x}, dropping out
-#' observations near boundaries in any of the explanatory variables \code{x}, where observations
-#' lying outside `[`\code{trimming.level*100}, \code{(1-trimming.level)*100}`]` percentiles are
-#' considered as being near boundaries, with the default value \code{trimming.level = 0.025}. Then,
-#' the coefficient estimates of the pilot version are used to form the index, the linear combination
-#' of explanatory variables with the estimated coefficients from the pilot version. Finally,
-#' the trimming indicator for the primary version is generated from it at \code{trimming.level} and
-#' taken to the log-likelihood function for parameter estimation.
-#'
-#' The Silverman's rule of thumb bandwidth is put in place for the Nadaraya-Watson estimator, which
-#' computes conditional probabilities. The bandwidth size is controlled by \code{r} with default value
-#' \code{r = 6.01}, which satisfies conditions for consistency and asymptotic normality.
-#'
-#' The package deploys OpenMP here, parallelizing computation of the Nadaraya-Watson estimator over
-#' data points. The default value of the number of threads is \code{parallel::detectCores()-1L}.
-#' To change it manually, please use \code{\link{set_num_threads}(x)}. Note that this affects all
-#' functions that employ the Nadaraya-Watson estimator in the package. If set to be 1L,
-#' multithreading will not be used.
-#'
-#' @seealso [GaussianNadarayaWatsonEstimator], [TrimmingIndicator]
-#'
-#'
+#' @seealso [MarginalEffects], [BandwidthGridSearch], [vcov.semiBRM]
 #' @references
+#' \insertCite{klein1993efficient}{semiBRM}
+#'
 #' \insertAllCited{}
 #'
 #' @examples
-#' # data generating process
-#' N <- 500L
-#' X1 <- rnorm(N)
-#' X2 <- (X1 + 2*rnorm(N))/sqrt(5) + 1
-#' X3 <- rnorm(N)^2/sqrt(2)
-#' X <- cbind(X1, X2, X3)
-#' beta <- c(2, 2, -1, -1)
-#' V <- as.vector(cbind(X, 1)%*%beta)
-#' Y <- ifelse(V >= rnorm(N), 1L, 0L)
-#'
-#' # identifiable set of parameters
-#' ests_true <- c(1, -.5)
-#'
-#' # using matrix/vector
-#' qmle0 <- semiBRM(x = X, y = Y, control = list(iterlim = 50))
-#'
-#' # using formula and data
-#' data <- data.frame(Y, X1, X2, X3)
-#' qmle1 <- semiBRM(Y ~ X1 + X2 + X3, data = data, control = list(iterlim = 50))
+#' set.seed(1)
+#' n <- 80
+#' x1 <- rnorm(n)
+#' x2 <- rnorm(n)
+#' y <- as.integer(x1 - 0.5 * x2 + rnorm(n) > 0)
+#' fit <- semiBRM(y ~ x1 + x2, control = list(iterlim = 15))
+#' coef(fit)
 #'
 #' @export
-semiBRM.default <- function(x, y, r = 1/6.01, tau = 0.025, ...)
-{
-  if (is.factor(y)){
-    y <- as.integer(levels(y))[y]
-  }else if (is.numeric(y)){
-    y <- as.integer(round(y))
-  }else if (is.character(y)){
-    y <- match(y, unique(y))-1L
-  }
-
-  if (sum(y %in% c(0L, 1L) == FALSE) > 0){
-    stop("'y' is not a binary variable.")
-  }
-
-  x <- as.matrix(x)
-  N <- length(y)
-
-  # log likelihood function
-  logLik <- function(parms)
-  {
-    v <- x[,1L] + as.vector(x[,-1L]%*%parms)
-    h <- stats::sd(v)*1.06*N^(-r)
-
-    prob <- GaussianNadarayaWatsonEstimator(v, y, h)
-
-    if ( is.null(trimming_indicator) ){
-      loglik <- log( c(prob[y==1L], 1-prob[y==0L]) )
-      return( sum(loglik) )
-    }
-
-    prob_ <- prob[trimming_indicator == 1L]
-    y_ <- y[trimming_indicator == 1L]
-
-    loglik <- log( c(prob_[y_ == 1L], 1-prob_[y_ == 0L]) )
-    return( sum(loglik) )
-  }
-
-  # starting values
-  bols <- stats::coefficients(RcppArmadillo::fastLm(cbind(x, 1), y))
-  start <- (bols[2L:(length(bols)-1L)]/bols[1L])
-
-  # pilot estimation
-  trimming_indicator <- semiBRM::TrimmingIndicator(x, tau)
-  qmle_0 <- maxLik::maxLik(logLik, start = start, method = "BFGS", ...)
-
-  # main estimation
-  vhat <- x[,1L] + as.vector(x[,-1L]%*%qmle_0$estimate)
-  trimming_indicator <- semiBRM::TrimmingIndicator(vhat, tau)
-  qmle_1 <- maxLik::maxLik(logLik, start = qmle_0$estimate, method = "BFGS", ...)
-
-  # return
-  output <- list(estimate = qmle_1$estimate,
-                 log.likelihood = qmle_1$maximum,
-                 gradient = qmle_1$gradient,
-                 hessian = qmle_1$hessian,
-                 code = qmle_1$code,
-                 message = qmle_1$message,
-                 iter = unname(qmle_1$iterations),
-                 control = qmle_1$control,
-                 model = data.frame(y, x),
-                 r = r,
-                 trimming.level = tau)
-
-  output$call <- match.call()
-  class(output) <- "semiBRM"
-
-  output
+semiBRM <- function(x, ...) {
+  UseMethod("semiBRM")
 }
-
 
 #' @rdname semiBRM
 #' @export
-semiBRM.formula <- function(formula, data, r = 1/6.01, tau = 0.025, ...)
-{
-  form <- stats::update(formula, . ~ . - 1)
-  mf <- stats::model.frame(formula = form, data = data)
-  x <- stats::model.matrix(attr(mf, "terms"), data = mf)
-  y <- stats::model.response(mf)
+semiBRM.default <- function(x, y, r = 1/6.01, tau = 0.025,
+                            normalize = 1L,
+                            sign = "auto", ...) {
+  if (is.data.frame(x)) x <- as.matrix(x)
+  if (is.numeric(x) && is.null(dim(x))) x <- matrix(x, ncol = 1L)
+  if (!is.matrix(x) || !is.numeric(x)) {
+    stop("`x` must be a numeric matrix or vector.", call. = FALSE)
+  }
+  storage.mode(x) <- "double"
+  if ("(Intercept)" %in% colnames(x)) {
+    x <- x[, colnames(x) != "(Intercept)", drop = FALSE]
+  }
+  yc <- .coerce_y(y)
+  y <- yc$y
+  if (nrow(x) != length(y)) stop("`x` and `y` have different lengths.", call. = FALSE)
+  if (anyNA(x)) {
+    stop("`x` contains missing values. Use the formula method with `na.action`.", call. = FALSE)
+  }
+  if (!is.finite(r) || r <= 0) stop("`r` must be a positive number.", call. = FALSE)
+  if (!is.finite(tau) || tau <= 0 || tau >= 0.5) {
+    stop("`tau` must lie strictly between 0 and 0.5.", call. = FALSE)
+  }
+  n <- length(y)
+  if (n < 8L) stop("semiBRM needs at least 8 complete observations.", call. = FALSE)
+  if (length(unique(y)) < 2L) stop("The response has no variation.", call. = FALSE)
 
-  est <- semiBRM.default(x = x, y = y, r = r, tau = tau, ...)
-  est$call <- match.call()
+  resolved <- .resolve_anchor(normalize, x)
+  X <- resolved$X
+  anchor <- resolved$index
+  cn <- colnames(X)
+  k <- ncol(X)
+  if (length(unique(X[, anchor])) <= 2L || !is.finite(stats::sd(X[, anchor])) ||
+      stats::sd(X[, anchor]) <= 1e-8) {
+    stop(
+      "The normalizing regressor '", cn[anchor],
+      "' must be continuous with non-trivial variation. Set `normalize` to another column.",
+      call. = FALSE
+    )
+  }
+  pilot <- .pilot_coefficients(X, y)
+  anchor_sign <- .resolve_anchor_sign(sign, pilot[anchor])
+  free <- seq_len(k)[-anchor]
+  p <- length(free)
+  free_names <- cn[free]
+
+  if (is.finite(pilot[anchor]) && abs(pilot[anchor]) >= 1e-8) {
+    theta0 <- as.numeric(pilot[free] * (anchor_sign / pilot[anchor]))
+  } else {
+    theta0 <- rep(0, p)
+  }
+  theta0[!is.finite(theta0)] <- 0
+  theta0 <- pmin(pmax(theta0, -8), 8)
+  names(theta0) <- free_names
+
+  cache <- new.env(parent = emptyenv())
+  trimming_indicator <- rep(1L, n)
+
+  evaluate <- function(theta) {
+    theta <- as.numeric(theta)
+    beta_now <- .beta_from_theta(theta, k, anchor, anchor_sign, cn)
+    key <- paste(
+      c(sprintf("%.14g", beta_now), sprintf("%.14g", sum(trimming_indicator * seq_len(n)))),
+      collapse = "|"
+    )
+    if (identical(cache$key, key)) return(cache$val)
+    v <- as.vector(X %*% beta_now)
+    h <- tryCatch(.rot_h(v, r), error = function(e) NA_real_)
+    if (!is.finite(h) || h <= 0) {
+      val <- list(
+        loglik = -1e12,
+        gradient = rep(0, p),
+        score = matrix(0, n, p),
+        prob = rep(NA_real_, n)
+      )
+    } else {
+      Z <- .free_Z(X, free)
+      val <- .ks_loglik_grad(y, v, Z, h, trimming_indicator, get_num_threads())
+    }
+    cache$key <- key
+    cache$val <- val
+    val
+  }
+  loglik_fun <- function(theta) {
+    ll <- evaluate(theta)$loglik
+    if (!is.finite(ll)) -1e12 else ll
+  }
+  grad_fun <- function(theta) {
+    g <- as.numeric(evaluate(theta)$gradient)
+    if (length(g) != p || any(!is.finite(g))) g <- rep(0, p)
+    names(g) <- free_names
+    g
+  }
+
+  if (p == 0L) {
+    trimming_indicator <- TrimmingIndicator(as.vector(X[, anchor] * anchor_sign), tau)
+    ev <- evaluate(numeric(0))
+    qmle <- list(
+      estimate = numeric(0),
+      maximum = ev$loglik,
+      gradient = numeric(0),
+      hessian = matrix(numeric(0), 0L, 0L),
+      code = 0L,
+      message = "No free parameters; the index is fully normalized.",
+      iterations = 0L,
+      control = list()
+    )
+  } else {
+    trimming_indicator <- .pilot_trim(X, tau)
+    qmle0 <- maxLik::maxLik(
+      logLik = loglik_fun, grad = grad_fun, start = theta0,
+      method = "BFGS", ...
+    )
+    beta_pilot <- .beta_from_theta(qmle0$estimate, k, anchor, anchor_sign, cn)
+    trimming_indicator <- TrimmingIndicator(as.vector(X %*% beta_pilot), tau)
+    if (sum(trimming_indicator) < p + 2L) {
+      warning(
+        "Index trimming retained too few observations; the primary fit uses the full sample.",
+        call. = FALSE
+      )
+      trimming_indicator <- rep(1L, n)
+    }
+    qmle <- maxLik::maxLik(
+      logLik = loglik_fun, grad = grad_fun, start = qmle0$estimate,
+      method = "BFGS", ...
+    )
+  }
+
+  beta <- .beta_from_theta(qmle$estimate, k, anchor, anchor_sign, cn)
+  H <- qmle$hessian
+  if (p > 0L && (is.null(H) || !is.matrix(H) || any(!is.finite(H)) ||
+                 !all(dim(H) == c(p, p)))) {
+    eps <- 1e-5
+    H <- matrix(0, p, p)
+    th <- as.numeric(qmle$estimate)
+    for (j in seq_len(p)) {
+      ej <- rep(0, p)
+      ej[j] <- eps
+      H[, j] <- (grad_fun(th + ej) - grad_fun(th - ej)) / (2 * eps)
+    }
+  }
+  if (p > 0L) {
+    H <- (H + t(H)) / 2
+    dimnames(H) <- list(free_names, free_names)
+  }
+  v <- as.vector(X %*% beta)
+  h_fit <- .rot_h(v, 1/5)
+  fitted_values <- GaussianNadarayaWatsonEstimator(v, y, h_fit)
+  iterations <- qmle$iterations
+  if (length(iterations) != 1L) iterations <- sum(iterations)
+
+  structure(
+    list(
+      coefficients = beta,
+      estimate = beta[free],
+      anchor = cn[anchor],
+      anchor.index = anchor,
+      anchor.sign = anchor_sign,
+      normalize = if (is.character(normalize)) normalize else cn[anchor],
+      free.index = free,
+      log.likelihood = unname(qmle$maximum),
+      gradient = {
+        g <- as.numeric(qmle$gradient)
+        if (length(g) == p) names(g) <- free_names
+        g
+      },
+      hessian = H,
+      code = qmle$code,
+      message = qmle$message,
+      iter = as.integer(iterations),
+      control = qmle$control,
+      x = X,
+      y = y,
+      y.levels = yc$levels,
+      fitted.values = fitted_values,
+      linear.predictors = v,
+      residuals = y - fitted_values,
+      r = r,
+      trimming.level = tau,
+      trimming.indicator = trimming_indicator,
+      nobs = n,
+      df.residual = n - p,
+      rank = p,
+      na.action = NULL,
+      contrasts = attr(x, "contrasts"),
+      call = match.call()
+    ),
+    class = "semiBRM"
+  )
+}
+
+#' @rdname semiBRM
+#' @export
+semiBRM.formula <- function(formula, data, subset, na.action = na.omit,
+                            r = 1/6.01, tau = 0.025,
+                            normalize = 1L, sign = "auto", ...) {
+  cl <- match.call()
+  mf <- match.call(expand.dots = FALSE)
+  m <- match(c("formula", "data", "subset", "na.action"), names(mf), 0L)
+  mf <- mf[c(1L, m)]
+  mf$drop.unused.levels <- TRUE
+  mf$na.action <- na.action
+  mf[[1L]] <- quote(stats::model.frame)
+  mf <- eval(mf, parent.frame())
+  mt <- attr(mf, "terms")
+  attr(mt, "intercept") <- 0L
+  attr(mf, "terms") <- mt
+  y <- stats::model.response(mf)
+  X <- stats::model.matrix(mt, mf)
+  est <- semiBRM.default(
+    x = X, y = y, r = r, tau = tau,
+    normalize = normalize, sign = sign, ...
+  )
+  est$call <- cl
   est$formula <- formula
+  est$terms <- mt
+  est$xlevels <- .xlevels_from_frame(mt, mf)
+  est$contrasts <- attr(X, "contrasts")
+  est$na.action <- attr(mf, "na.action")
+  est$model <- mf
   est
 }
 
-
-#' Predict in-sample semiparametric conditional probability
+#' Coefficients
 #'
-#' This calculates in-sample pointwise semiparametric conditional probability \code{Pr(y=1|x)} based
-#' on the fitted semiparametric binary response model. It uses the leave-one-out version of
-#' the Nadaraya-Watson estimator.
+#' The normalized anchor coefficient is included and equals \eqn{\pm 1}.
 #'
-#' @param object a fitted 'semiBRM' object.
-#' @param h a numeric of bandwidth size in the Nadaraya-Watson estimator. If not given, it will use
-#' the Silverman's rule of thumb bandwidth, \code{h = sd(x)*1.06*N^(-1/5)}.
-#' @param ... further arguments (currently ignored).
-#'
-#' @return a numeric vector of in-sample pointwise semiparametric conditional probability.
-#'
-#' @rdname fitted
+#' @param object a fitted \code{semiBRM} object.
+#' @param ... unused.
+#' @return A named numeric vector.
 #' @export
-fitted.semiBRM <- function(object, h = NULL, ...)
-{
-  stopifnot(class(object)=="semiBRM")
-
-  vhat <- object$model[,2L] + as.vector(as.matrix(object$model[,-c(1L,2L)])%*%object$estimate)
-  if (is.null(h)) {h <- stats::sd(vhat)*1.06*length(vhat)^(-1/5)}
-
-  GaussianNadarayaWatsonEstimator(vhat, object$model[,1L], h)
+coef.semiBRM <- function(object, ...) {
+  if (!inherits(object, "semiBRM")) stop("`object` must be a semiBRM fit.", call. = FALSE)
+  object$coefficients
 }
 
-#' Predict semiparametric conditional probability
+#' Fitted probabilities
 #'
-#' This calculates pointwise semiparametric conditional probability \code{Pr(y=1|x)} based
-#' on the fitted semiparametric binary response model. If new data are not given, it returns
-#' in-sample conditional probabilities using \code{\link{fitted.semiBRM}}.
+#' Leave-one-out Nadaraya-Watson estimates of \eqn{P(Y=1 \mid x)} on the
+#' estimation sample. The default bandwidth is the Silverman rule of thumb
+#' with exponent \eqn{1/5}.
 #'
-#' @param object a fitted 'semiBRM' object.
-#' @param newdata a data.frame or matrix at which conditional probabilities are computed.
-#' @param boot.se a logical indicating whether to report standard errors and confidence intervals.
-#' If \code{boot.se = TRUE}, it calculates standard errors pointwise from semiparametric bootstrapping.
-#' @param ci.level a numeric representing bootstrap confidence intervals. This is useful only when
-#' \code{boot.se = TRUE}.
-#' @param nboot an integer indicating the number of bootstrap replications. This is useful only when
-#' \code{boot.se = TRUE}.
-#' @param h a numeric of bandwidth size in the Nadaraya-Watson estimator. If not given, it will use
-#' the Silverman's rule of thumb bandwidth, \code{h = sd(x)*1.06*N^(-1/5)}.
-#' @param ... further arguments (currently ignored).
-#'
-#' @return
-#'  If \code{boot.se = FALSE}, then it will return a list with the following components:
-#'
-#' | prob | predictions.|
-#' | ---- | ----------- |
-#' | non.endpoint | taking \code{TRUE} if estimated probabilities are evaluated at points away from boundaries and \code{FALSE} otherwise. |
-#'
-#' If \code{boot.se = TRUE}, then it will return a list with the following components:
-#'
-#' | prob | predictions.|
-#' | ---- | ----------- |
-#' | boot.se | semiparametric bootstrap standard errors. |
-#' | boot.ci | semiparametric bootstrap confidence intervals. |
-#' | non.endpoint | taking \code{TRUE} if estimated probabilities are evaluated at points away from boundaries and \code{FALSE} otherwise. |
-#'
-#' @rdname predict
+#' @param object a fitted \code{semiBRM} object.
+#' @param h optional positive bandwidth.
+#' @param ... unused.
+#' @return A numeric vector. With \code{na.exclude}, omitted rows are restored.
 #' @export
-predict.semiBRM <- function(object, newdata = NULL, boot.se = FALSE, ci.level = 0.95, nboot = 300L,
-                            h = NULL, ...)
-{
-  stopifnot(class(object)=="semiBRM")
-
-  if (is.null(newdata)){
-
-    semi_prob <- fitted.semiBRM(object)
-    vhat <- object$model[,2L] + as.vector(as.matrix(object$model[,-c(1L,2L)])%*%object$estimate)
-    trimming <- TrimmingIndicator(vhat, object$trimming.level)
-
-    if (boot.se == TRUE){
-      N <- length(vhat)
-      if (is.null(h)) {h <- stats::sd(vhat)*1.06*length(vhat)^(-1/5)}
-
-    }
-
-  }else{
-
-    if ( !is.null(object$formula) & !is.matrix(newdata) ){
-      form <- stats::update(object$formula, NULL ~ . -1)
-      args <- stats::model.matrix(form, newdata)
-    }else{
-      args <- newdata
-    }
-
-    stopifnot(is.matrix(args))
-
-    vnew <- args[,1L] + as.vector(args[,-1L]%*%object$estimate)
-    vhat <- object$model[,2L] + as.vector(as.matrix(object$model[,-c(1L,2L)])%*%object$estimate)
-
-    N <- length(vhat)
-    if (is.null(h)) {h <- stats::sd(vhat)*1.06*length(vhat)^(-1/5)}
-
-    semi_prob <- GaussianNadarayaWatsonEstimator(vhat, object$model[,1L], h, vnew)
-
-    bounds <- stats::quantile(vhat, c(object$trimming.level, 1-object$trimming.level))
-    trimming <- ifelse(bounds[1L] < vnew & vnew < bounds[2L], 1L, 0L)
+fitted.semiBRM <- function(object, h = NULL, ...) {
+  if (!inherits(object, "semiBRM")) stop("`object` must be a semiBRM fit.", call. = FALSE)
+  if (is.null(h) && !is.null(object$fitted.values)) {
+    fv <- object$fitted.values
+  } else {
+    v <- as.vector(object$x %*% coef(object))
+    if (is.null(h)) h <- .rot_h(v, 1/5)
+    fv <- GaussianNadarayaWatsonEstimator(v, object$y, h)
   }
-
-  if (boot.se == TRUE){
-
-    # turn off multithreading temporarily
-    cur_num_threads <- get_num_threads()
-    set_num_threads(1L)
-
-    alpha <- (1-ci.level)/2
-    Nargs <- length(semi_prob)
-
-    boot_se <- rep(NaN, Nargs)
-    boot_ci <- matrix(NaN, nrow = Nargs, ncol = 2L)
-    colnames(boot_ci) <- c("lower", "upper")
-
-    for (i in seq_len(Nargs)){
-
-      y_boot <- matrix(ifelse(stats::runif(N*nboot) <= semi_prob[i], 1, 0), nrow = N, ncol = nboot)
-
-      prob_boot <- rep(NaN, nboot)
-      for (b in seq_len(nboot)){
-
-        if (is.null(newdata)){
-          prob_boot[b] <- GaussianNadarayaWatsonEstimator(vhat[-i], y_boot[-i,b], h, vhat[i])
-        }else{
-          prob_boot[b] <- GaussianNadarayaWatsonEstimator(vhat, y_boot[,b], h, vnew[i])
-        }
-      }
-
-      boot_se[i] <-stats::sd(prob_boot)
-      boot_ci[i,] <-stats::quantile(prob_boot, c(alpha, 1-alpha))
-    }
-
-    output <- list("prob" = semi_prob,
-                   "boot.se" = boot_se,
-                   "boot.ci" = boot_ci,
-                   "non.endpoint" = as.logical(trimming))
-
-    # restore thread setting
-    set_num_threads(cur_num_threads)
-
-  }else{
-    output <- list("prob" = semi_prob,
-                   "non.endpoint" = as.logical(trimming))
-
-  }
-
-  output
+  stats::napredict(object$na.action, fv)
 }
 
-
-#' Calculate asymptotic variance-covariance matrix
+#' Predict conditional probabilities or the index
 #'
-#' This calculates the asymptotic variance-covariance matrix of the estimates in the
-#' fitted semiparametric binary response model as the inverse of the negative hessian matrix.
-#'
-#' @param object a fitted 'semiBRM' object.
-#'
-#' @param ... further arguments (currently ignored).
-#'
-#' @return a numeric matrix of the asymptotic variance-covariance.
-#'
-#' @rdname vcov
-#' @export
-vcov.semiBRM <- function(object, ...)
-{
-  stopifnot(class(object)=="semiBRM")
-  -solve(object$hessian)
-}
-
-
-#' Extract parameter estimates
-#'
-#' This returns parameter estimates of the fitted semiparametric binary response model.
-#'
-#' @param object a fitted 'semiBRM' object.
-#' @param ... further arguments (currently ignored).
-#'
-#' @return a numeric vector of parameter estimates.
-#'
-#' @rdname coef
-#' @export
-coef.semiBRM <- function(object, ...)
-{
-  stopifnot(class(object)=="semiBRM")
-  object$estimate
-}
-
-
-#' @export
-print.semiBRM <- function(x, ...)
-{
-  cat("Quasi maximum likelihood estimation using 'maxLik' with BFGS method", fill = TRUE)
-  cat(sprintf("Return code %d: %s(%d iterations)", x$code, x$message, x$iter), fill = TRUE)
-  cat(sprintf("Log-likelihood: %.4f (%d free parameter(s))", x$log.likelihood, length(x$estimate)), fill = TRUE)
-  cat(sprintf("Estimates: %s", paste0(sprintf("%.6f", x$estimate), collapse = ", ")), fill = TRUE)
-}
-
-
-#' Summary of quasi maximum likelihood estimation
-#'
-#' This shows summary of quasi maximum likelihood estimation of the parameters in the fitted
-#' semiparametric binary response model.
-#'
-#' @param object a fitted 'semiBRM' object.
-#' @param ... further arguments (currently ignored).
-#'
-#' @rdname summary
+#' @param object a fitted \code{semiBRM} object.
+#' @param newdata an optional data frame or matrix. Omitted rows of the
+#'   original fit are not rebuilt; pass the estimation design to
+#'   \code{newdata} to score those rows again.
+#' @param type \code{"response"} for \eqn{P(Y=1 \mid x)} or \code{"link"} for
+#'   the single index \eqn{x'\hat\beta}.
+#' @param se.fit if \code{TRUE}, return a list with \code{fit}, \code{se.fit},
+#'   and \code{in.support}. Response standard errors add the kernel variance
+#'   of the Nadaraya-Watson regression to the delta-method variance from
+#'   \code{\link{vcov.semiBRM}}. Link standard errors are the delta-method
+#'   standard errors of the index. The normalized coefficient has variance 0.
+#' @param h optional bandwidth for \code{type = "response"}.
+#' @param ... unused. A defunct \code{boot.se} argument produces a warning.
+#' @return A numeric vector, or a list when \code{se.fit = TRUE}.
 #' @export
 #' @examples
-#' # data generating process
-#' N <- 1000L
-#' X1 <- rnorm(N)
-#' X2 <- (X1 + 2*rnorm(N))/sqrt(5) + 1
-#' X3 <- rnorm(N)^2/sqrt(2)
-#' X <- cbind(X1, X2, X3)
-#' beta <- c(2, 2, -1, -1)
-#' V <- as.vector(cbind(X, 1)%*%beta)
-#' Y <- ifelse(V >= rnorm(N), 1L, 0L)
+#' set.seed(1)
+#' n <- 60
+#' x1 <- rnorm(n)
+#' y <- as.integer(x1 + rnorm(n) > 0)
+#' fit <- semiBRM(y ~ x1, control = list(iterlim = 5))
+#' head(predict(fit, type = "link"))
+predict.semiBRM <- function(object, newdata = NULL,
+                            type = c("response", "link"),
+                            se.fit = FALSE, h = NULL, ...) {
+  if (!inherits(object, "semiBRM")) stop("`object` must be a semiBRM fit.", call. = FALSE)
+  type <- match.arg(type)
+  dots <- list(...)
+  if (!is.null(dots$boot.se)) {
+    warning(
+      "`boot.se` is defunct. Use `se.fit = TRUE` for standard errors.",
+      call. = FALSE
+    )
+  }
+  beta <- coef(object)
+  X <- .design_from_newdata(object, newdata)
+  ok <- stats::complete.cases(X)
+  v_train <- as.vector(object$x %*% beta)
+  if (is.null(h)) h <- .rot_h(v_train, 1/5)
+  n <- length(object$y)
+  V <- if (isTRUE(se.fit)) vcov(object, type = "asymptotic") else NULL
+
+  link <- rep(NA_real_, nrow(X))
+  if (any(ok)) link[ok] <- as.vector(X[ok, , drop = FALSE] %*% beta)
+
+  in_support <- rep(FALSE, nrow(X))
+  bounds <- stats::quantile(v_train, c(object$trimming.level, 1 - object$trimming.level), names = FALSE)
+  in_support[ok] <- link[ok] > bounds[1L] & link[ok] < bounds[2L]
+
+  if (type == "link") {
+    fit <- link
+    se <- NULL
+    if (isTRUE(se.fit)) {
+      se <- rep(NA_real_, nrow(X))
+      if (any(ok)) {
+        XV <- X[ok, , drop = FALSE] %*% V
+        se[ok] <- sqrt(pmax(rowSums(XV * X[ok, , drop = FALSE]), 0))
+      }
+    }
+  } else {
+    fit <- rep(NA_real_, nrow(X))
+    se <- if (isTRUE(se.fit)) rep(NA_real_, nrow(X)) else NULL
+    if (any(ok)) {
+      if (is.null(newdata)) {
+        ev <- .ks_link_stats(object$y, v_train, .free_Z(object$x, object$free.index), h, get_num_threads())
+        prob <- ev$G
+        deriv <- ev$g
+        dens <- ev$density
+        # In-sample predictions follow the original row order.
+        if (nrow(X) == n && isTRUE(all.equal(X, object$x, check.attributes = FALSE))) {
+          fit <- prob
+        } else {
+          scored <- .nw_gaussian_eval(object$y, v_train, link[ok], h, get_num_threads())
+          fit[ok] <- scored$prob
+          deriv <- scored$deriv
+          dens <- scored$density
+        }
+      } else {
+        scored <- .nw_gaussian_eval(object$y, v_train, link[ok], h, get_num_threads())
+        fit[ok] <- scored$prob
+        deriv <- scored$deriv
+        dens <- scored$density
+      }
+      fit <- pmin(pmax(fit, 0), 1)
+      if (isTRUE(se.fit)) {
+        int_k2 <- 1 / (2 * sqrt(pi))
+        if (is.null(newdata) && length(deriv) == n && length(fit) == n) {
+          g <- deriv
+          f <- dens
+          XX <- object$x
+          pp <- pmin(pmax(fit, 1e-8), 1 - 1e-8)
+          se2_k <- pp * (1 - pp) * int_k2 / (n * h * pmax(f, 1e-12))
+          gX <- XX * g
+          se2_p <- rowSums((gX %*% V) * gX)
+          se <- sqrt(pmax(se2_k + se2_p, 0))
+        } else {
+          g <- deriv
+          f <- dens
+          pp <- pmin(pmax(fit[ok], 1e-8), 1 - 1e-8)
+          se2_k <- pp * (1 - pp) * int_k2 / (n * h * pmax(f, 1e-12))
+          gX <- X[ok, , drop = FALSE] * g
+          se2_p <- rowSums((gX %*% V) * gX)
+          se[ok] <- sqrt(pmax(se2_k + se2_p, 0))
+        }
+      }
+    }
+  }
+
+  if (!is.null(newdata)) {
+    fit <- .pad_na_predictions(X, fit)
+    if (isTRUE(se.fit)) se <- .pad_na_predictions(X, se)
+  } else {
+    fit <- stats::napredict(object$na.action, fit)
+    if (isTRUE(se.fit)) {
+      se <- stats::napredict(object$na.action, se)
+      in_support <- stats::napredict(object$na.action, as.numeric(in_support))
+      in_support <- !is.na(in_support) & in_support > 0.5
+    }
+  }
+
+  if (!isTRUE(se.fit)) return(fit)
+  list(fit = fit, se.fit = se, in.support = as.logical(in_support))
+}
+
+#' Variance-covariance matrix
 #'
-#' # using matrix/vector
-#' qmle <- semiBRM(x = X, y = Y, control = list(iterlim=50))
+#' @param object a fitted \code{semiBRM} object.
+#' @param type \code{"asymptotic"} is the Klein-Spady conditional-centered
+#'   information matrix. \code{"hessian"} is the inverse observed Hessian of
+#'   the trimmed quasi-log-likelihood. \code{"sandwich"} is the Hessian
+#'   outer-product sandwich of that quasi-likelihood. \code{"bootstrap"}
+#'   refits the model on resampled rows. The anchor row and column are zero
+#'   because that coefficient is normalized.
+#' @param nboot number of bootstrap replications when \code{type = "bootstrap"}.
+#' @param ... unused.
+#' @return A square matrix aligned with \code{coef(object)}.
+#' @export
+#' @examples
+#' set.seed(1)
+#' n <- 70
+#' x1 <- rnorm(n)
+#' x2 <- rnorm(n)
+#' y <- as.integer(x1 - 0.4 * x2 + rnorm(n) > 0)
+#' fit <- semiBRM(y ~ x1 + x2, control = list(iterlim = 12))
+#' vcov(fit)[2, 2]
+vcov.semiBRM <- function(object,
+                         type = c("asymptotic", "hessian", "sandwich", "bootstrap"),
+                         nboot = 50L, ...) {
+  if (!inherits(object, "semiBRM")) stop("`object` must be a semiBRM fit.", call. = FALSE)
+  type <- match.arg(type)
+  free <- object$free.index
+  if (type == "bootstrap") return(.vcov_bootstrap(object, nboot))
+  if (!length(free)) return(.full_vcov(object, matrix(0, 0, 0)))
+  if (type == "asymptotic") {
+    comp <- .ks_components(object)
+    return(.full_vcov(object, comp$V))
+  }
+  H <- object$hessian
+  if (is.null(H) || any(!is.finite(H))) {
+    stop("The observed Hessian is unavailable. Use type = \"asymptotic\".", call. = FALSE)
+  }
+  if (type == "hessian") {
+    return(.full_vcov(object, .invert_sym(-H)))
+  }
+  sc <- .quasi_scores(object)
+  S <- crossprod(sc)
+  Hinv <- .invert_sym(H)
+  Vsand <- Hinv %*% S %*% Hinv
+  Vsand <- (Vsand + t(Vsand)) / 2
+  .full_vcov(object, Vsand)
+}
+
+.vcov_bootstrap <- function(object, nboot) {
+  nboot <- as.integer(nboot)
+  if (!is.finite(nboot) || nboot < 2L) {
+    stop("`nboot` must be an integer of at least 2.", call. = FALSE)
+  }
+  X <- object$x
+  y <- object$y
+  n <- nrow(X)
+  k <- ncol(X)
+  cn <- names(coef(object))
+  draws <- matrix(NA_real_, nboot, k)
+  # maxLik returns an S4 MaxControl object; pass a plain list back in.
+  iterlim <- 25L
+  ctrl0 <- object$control
+  raw_iter <- if (isS4(ctrl0)) {
+    tryCatch(ctrl0@iterlim, error = function(e) NULL)
+  } else if (is.list(ctrl0)) {
+    ctrl0$iterlim
+  } else {
+    NULL
+  }
+  if (is.numeric(raw_iter) && length(raw_iter) == 1L && is.finite(raw_iter)) {
+    iterlim <- min(25L, as.integer(raw_iter))
+  }
+  ctrl <- list(iterlim = max(1L, iterlim))
+  for (b in seq_len(nboot)) {
+    ii <- sample.int(n, n, replace = TRUE)
+    fitb <- tryCatch(
+      semiBRM.default(
+        X[ii, , drop = FALSE], y[ii],
+        r = object$r, tau = object$trimming.level,
+        normalize = object$anchor.index, sign = object$anchor.sign,
+        control = ctrl
+      ),
+      error = function(e) NULL
+    )
+    if (!is.null(fitb)) draws[b, ] <- coef(fitb)
+  }
+  ok <- stats::complete.cases(draws)
+  if (sum(ok) < 2L) {
+    stop("Bootstrap variance failed: fewer than two replications converged.", call. = FALSE)
+  }
+  V <- stats::cov(draws[ok, , drop = FALSE])
+  dimnames(V) <- list(cn, cn)
+  # The anchor is held fixed inside every replication.
+  V[object$anchor.index, ] <- 0
+  V[, object$anchor.index] <- 0
+  V
+}
+
+#' @export
+print.semiBRM <- function(x, digits = max(3L, getOption("digits") - 3L), ...) {
+  cat("Semiparametric binary response model (Klein-Spady QMLE)\n\n")
+  if (!is.null(x$call)) {
+    cat("Call:\n")
+    print(x$call)
+    cat("\n")
+  }
+  cat("Coefficients:\n")
+  print.default(format(coef(x), digits = digits), print.gap = 2L, quote = FALSE)
+  cat(sprintf(
+    "\nLog-likelihood: %s   n: %d   free parameters: %d\n",
+    format(x$log.likelihood, digits = digits), nobs(x), x$rank
+  ))
+  if (!is.null(x$y.levels)) {
+    cat(sprintf("Success class: %s (baseline %s)\n", x$y.levels[2L], x$y.levels[1L]))
+  }
+  invisible(x)
+}
+
+#' Summary of a semiBRM fit
 #'
-#' # summary of estimation
-#' sum_qmle <- summary(qmle)
-summary.semiBRM <- function(object, ...)
-{
-  stopifnot(class(object)=="semiBRM")
-
-  vcov <- -solve(object$hessian)
-  se <- sqrt(diag(vcov))
-  tval <- object$estimate / se
-
-  coefs <- cbind(Estimate = c(1, object$estimate),
-                 Std.Error = c(NaN, se),
-                 t.value = c(NaN, tval),
-                 p.value = c(NaN, 2*stats::pnorm(-abs(tval))))
-
-  rownames(coefs) <- names(object$model)[-1L]
-
-  res <- list(call = object$call,
-              coefficients = coefs,
-              code = object$code,
-              message = object$message,
-              iter = object$iter,
-              log.likelihood = object$log.likelihood,
-              obs = nrow(object$model))
-
+#' @param object a fitted \code{semiBRM} object.
+#' @param type variance estimator passed to \code{\link{vcov.semiBRM}}.
+#'   Bootstrap variances are not used here; request those from \code{vcov}.
+#' @param ... unused.
+#' @return An object of class \code{summary.semiBRM}.
+#' @export
+summary.semiBRM <- function(object,
+                            type = c("asymptotic", "hessian", "sandwich"),
+                            ...) {
+  if (!inherits(object, "semiBRM")) stop("`object` must be a semiBRM fit.", call. = FALSE)
+  type <- match.arg(type)
+  beta <- coef(object)
+  se <- sqrt(diag(vcov(object, type = type)))
+  se[object$anchor.index] <- NA_real_
+  z <- beta / se
+  pval <- 2 * stats::pnorm(-abs(z))
+  tab <- cbind(
+    Estimate = beta,
+    `Std. Error` = se,
+    `z value` = z,
+    `Pr(>|z|)` = pval
+  )
+  tab[object$anchor.index, 2:4] <- NA_real_
+  res <- list(
+    call = object$call,
+    coefficients = tab,
+    code = object$code,
+    message = object$message,
+    iter = object$iter,
+    log.likelihood = object$log.likelihood,
+    obs = nobs(object),
+    rank = object$rank,
+    type = type,
+    anchor = object$anchor,
+    anchor.sign = object$anchor.sign,
+    y.levels = object$y.levels,
+    r = object$r,
+    trimming.level = object$trimming.level
+  )
   class(res) <- "summary.semiBRM"
   res
 }
 
-
 #' @export
-print.summary.semiBRM <- function(x, ...)
-{
-  cat("Semiparametric Binary Response Model", fill = TRUE)
-  cat("\n")
-
-  cat("Call:", fill = TRUE)
-  print(x$call)
-
-  cat("\nEstimates:", fill = TRUE)
-  stats::printCoefmat(x$coefficients, P.value = TRUE, has.Pvalue = TRUE, na.print = "")
-  cat(sprintf("\nLog-likelihood: %.4f (%d free parameter(s), Obs: %d)",
-              x$log.likelihood, nrow(x$coefficients)-1L, x$obs), fill = TRUE)
-
-  cat("\nNote:", fill = TRUE)
-  cat("The coefficient of the first explanatory variable is normalized", fill = TRUE)
-  cat("to 1, and the rest of the coefficients are rescaled conformably", fill = TRUE)
-  cat("to it, i.e., the estimands are the rescaled coefficients.", fill = TRUE)
+print.summary.semiBRM <- function(x, digits = max(3L, getOption("digits") - 3L), ...) {
+  cat("Semiparametric binary response model (Klein-Spady)\n\n")
+  if (!is.null(x$call)) {
+    cat("Call:\n")
+    print(x$call)
+    cat("\n")
+  }
+  cat(sprintf("Variance: %s\n\n", x$type))
+  stats::printCoefmat(x$coefficients, digits = digits, P.values = TRUE, has.Pvalue = TRUE, na.print = "")
+  cat(sprintf(
+    "\nLog-likelihood: %s   n: %d   free parameters: %d\n",
+    format(x$log.likelihood, digits = digits), x$obs, x$rank
+  ))
+  if (!is.null(x$message)) {
+    cat(sprintf("Optimizer: %s (code %s, %s iterations)\n", x$message, x$code, x$iter))
+  }
+  cat(sprintf(
+    "Anchor '%s' is normalized to %s. Free coefficients are ratios to that anchor.\n",
+    x$anchor, format(x$anchor.sign, digits = digits)
+  ))
+  if (!is.null(x$y.levels)) {
+    cat(sprintf("Success class: %s (baseline %s)\n", x$y.levels[2L], x$y.levels[1L]))
+  }
+  invisible(x)
 }
-

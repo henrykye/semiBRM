@@ -8,3 +8,8 @@
 ^reading$
 ^cran-comments\.md$
 ^\.github$
+^doc$
+^Meta$
+^src/.*\.o$
+^src/.*\.so$
+^src/.*\.dll$

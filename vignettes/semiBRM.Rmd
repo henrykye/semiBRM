@@ -1,0 +1,104 @@
+---
+title: "Klein-Spady estimation versus probit and logit"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Klein-Spady estimation versus probit and logit}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 6,
+  fig.height = 4
+)
+library(semiBRM)
+set.seed(20251205)
+```
+
+Klein and Spady (1993) estimate a binary single-index model without
+assuming the shape of the link. `semiBRM` fits that estimator with the
+same formula interface as `glm()`, and returns coefficients, a
+variance matrix, predictions, and marginal effects in the same shapes.
+
+The intercept is not identified. One continuous regressor is normalized
+to \(\pm 1\), and the other coefficients are ratios to that regressor.
+On a normal-error design, probit estimates the same ratios. The
+comparison below uses heteroskedastic errors, where a probit or logit
+link is misspecified and the estimated link can bend away from either
+curve.
+
+## Fit
+
+```{r}
+n <- 180
+x1 <- rnorm(n)
+x2 <- rnorm(n)
+err <- rnorm(n) * (0.35 + abs(x1))
+y <- as.integer(x1 - 0.5 * x2 + err > 0)
+d <- data.frame(y, x1, x2)
+
+ks <- semiBRM(y ~ x1 + x2, data = d, control = list(iterlim = 20))
+probit <- glm(y ~ x1 + x2, family = binomial(link = "probit"), data = d)
+logit <- glm(y ~ x1 + x2, family = binomial(link = "logit"), data = d)
+
+summary(ks)
+```
+
+The anchor coefficient is fixed, so its standard error is blank. Free
+coefficients are ratios. Dividing the probit slopes by the probit
+coefficient on `x1` puts that fit on the same scale:
+
+```{r}
+b_probit <- coef(probit)
+c(x1 = 1, x2 = unname(b_probit["x2"] / b_probit["x1"]))
+coef(ks)
+```
+
+## Predictions and the link
+
+`predict()` returns a numeric vector of conditional probabilities.
+`type = "link"` returns the index, and `se.fit = TRUE` adds standard
+errors, as `predict.glm()` does.
+
+```{r}
+head(predict(ks))
+head(predict(ks, type = "link"))
+str(predict(ks, se.fit = TRUE)[c("fit", "se.fit")])
+```
+
+The plot compares the estimated nonparametric link with probit and logit
+curves fitted to the same index.
+
+```{r}
+plot(ks)
+```
+
+## Marginal effects
+
+`MarginalEffects()` reports a finite-difference average effect and an
+influence-function standard error. `marginaleffects::avg_slopes()` uses
+the same coefficient vector and variance matrix.
+
+```{r}
+MarginalEffects(ks, variable = "x2", delta = 0.1, trimming = TRUE)
+```
+
+```{r, eval = requireNamespace("marginaleffects", quietly = TRUE)}
+marginaleffects::avg_slopes(ks, variables = "x2", newdata = d)
+```
+
+## Side-by-side table
+
+`tidy()` and `glance()` are the methods `modelsummary` calls. Probit and
+logit include an intercept; the semiparametric fit does not.
+
+```{r, eval = requireNamespace("modelsummary", quietly = TRUE)}
+modelsummary::modelsummary(
+  list(Probit = probit, Logit = logit, `Klein-Spady` = ks),
+  output = "data.frame",
+  stars = FALSE
+)
+```

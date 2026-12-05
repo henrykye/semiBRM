@@ -16,6 +16,7 @@ knitr::opts_chunk$set(
 )
 library(semiBRM)
 set.seed(20251205)
+set_num_threads(2L)
 ```
 
 Klein and Spady (1993) estimate a binary single-index model without
@@ -33,14 +34,15 @@ curve.
 ## Fit
 
 ```{r}
-n <- 180
+n <- 160
 x1 <- rnorm(n)
 x2 <- rnorm(n)
 err <- rnorm(n) * (0.35 + abs(x1))
 y <- as.integer(x1 - 0.5 * x2 + err > 0)
 d <- data.frame(y, x1, x2)
 
-ks <- semiBRM(y ~ x1 + x2, data = d, control = list(iterlim = 20))
+# iterlim keeps the vignette within a few seconds. Raise it for a real fit.
+ks <- semiBRM(y ~ x1 + x2, data = d, control = list(iterlim = 15))
 probit <- glm(y ~ x1 + x2, family = binomial(link = "probit"), data = d)
 logit <- glm(y ~ x1 + x2, family = binomial(link = "logit"), data = d)
 
@@ -72,15 +74,17 @@ str(predict(ks, se.fit = TRUE)[c("fit", "se.fit")])
 The plot compares the estimated nonparametric link with probit and logit
 curves fitted to the same index.
 
-```{r}
+```{r link, fig.alt = "Estimated Klein-Spady link with probit and logit curves on the same index."}
 plot(ks)
 ```
 
 ## Marginal effects
 
 `MarginalEffects()` reports a finite-difference average effect and an
-influence-function standard error. `marginaleffects::avg_slopes()` uses
-the same coefficient vector and variance matrix.
+influence-function standard error. `delta = 0.1` shifts `x2` by a tenth
+of a unit, so this effect is about a tenth of the per-unit slope from
+`marginaleffects::avg_slopes()`, which uses the same coefficient vector
+and variance matrix.
 
 ```{r}
 MarginalEffects(ks, variable = "x2", delta = 0.1, trimming = TRUE)
@@ -90,10 +94,34 @@ MarginalEffects(ks, variable = "x2", delta = 0.1, trimming = TRUE)
 marginaleffects::avg_slopes(ks, variables = "x2", newdata = d)
 ```
 
+## Bandwidth
+
+Estimation uses the Silverman rule. `BandwidthGridSearch()` scores other
+bandwidths by leave-one-out fit on the trimmed sample. McFadden's pseudo
+R-squared is the default. A short fixed grid avoids drawing random
+candidates.
+
+```{r}
+BandwidthGridSearch(ks, criterion = "McF.R2", bandwidth = c(0.35, 0.7, 1.2))
+```
+
+## broom
+
+`tidy()`, `glance()`, and `augment()` are the generics broom and
+modelsummary call. The anchor coefficient has no standard error, because
+it is normalized. `augment()` adds the fitted probability, the response
+residual, and the index.
+
+```{r, eval = requireNamespace("broom", quietly = TRUE)}
+broom::tidy(ks, conf.int = TRUE)
+broom::glance(ks)
+head(broom::augment(ks))
+```
+
 ## Side-by-side table
 
-`tidy()` and `glance()` are the methods `modelsummary` calls. Probit and
-logit include an intercept; the semiparametric fit does not.
+Probit and logit include an intercept; the semiparametric fit does not.
+`modelsummary()` lines the slope ratios up through `tidy()`.
 
 ```{r, eval = requireNamespace("modelsummary", quietly = TRUE)}
 modelsummary::modelsummary(

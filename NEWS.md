@@ -2,6 +2,10 @@
 
 ## CRAN modernization
 
+* Raised the R dependency to 4.5.0, matching the oldest R in the `R-CMD-check` matrix (`oldrel-1`), and set minimum versions on the current CRAN lines of the Imports and Suggests packages.
+* `marginaleffects::get_predict()` follows marginaleffects 1.0: `rowid` is returned only when `newdata` already has that column.
+* Expanded the README, vignette, and examples: a heteroskedastic link versus probit and logit, predictions, marginal effects, the link plot, bandwidth choice, and broom.
+* GitHub Actions uses `actions/checkout@v6` and the current r-lib/actions v2 check matrix.
 * Removed the deprecated `CXX_STD = CXX11` flag and the RcppArmadillo dependency.
 * The OpenMP thread count is chosen in `.onLoad()`, capped by `OMP_THREAD_LIMIT` and `_R_CHECK_LIMIT_CORES_`, and passed as `num_threads()` instead of changing the global OpenMP setting.
 * Leave-one-out kernels no longer copy an \(O(N^2)\) submatrix. Kernel underflow is protected, and C++ errors use `Rcpp::stop()`.

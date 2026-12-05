@@ -46,5 +46,5 @@ x1 <- rnorm(n)
 x2 <- rnorm(n)
 y <- as.integer(x1 - 0.5 * x2 + rnorm(n) > 0)
 fit <- semiBRM(y ~ x1 + x2, control = list(iterlim = 12))
-MarginalEffects(fit, "x1", delta = 0.1)
+MarginalEffects(fit, "x1", delta = 0.1, trimming = TRUE)
 }

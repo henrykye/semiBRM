@@ -53,11 +53,14 @@
 #' @examples
 #' set.seed(1)
 #' n <- 80
-#' x1 <- rnorm(n)
-#' x2 <- rnorm(n)
-#' y <- as.integer(x1 - 0.5 * x2 + rnorm(n) > 0)
-#' fit <- semiBRM(y ~ x1 + x2, control = list(iterlim = 15))
+#' d <- data.frame(x1 = rnorm(n), x2 = rnorm(n))
+#' # Heteroskedastic errors, so a probit or logit link is misspecified.
+#' d$y <- as.integer(d$x1 - 0.5 * d$x2 + rnorm(n) * (0.4 + abs(d$x1)) > 0)
+#' fit <- semiBRM(y ~ x1 + x2, data = d, control = list(iterlim = 12))
 #' coef(fit)
+#' b <- coef(glm(y ~ x1 + x2, family = binomial(link = "probit"), data = d))
+#' c(x1 = 1, x2 = unname(b["x2"] / b["x1"]))
+#' head(predict(fit))
 #'
 #' @export
 semiBRM <- function(x, ...) {
@@ -344,10 +347,12 @@ fitted.semiBRM <- function(object, h = NULL, ...) {
 #' @examples
 #' set.seed(1)
 #' n <- 60
-#' x1 <- rnorm(n)
-#' y <- as.integer(x1 + rnorm(n) > 0)
-#' fit <- semiBRM(y ~ x1, control = list(iterlim = 5))
+#' d <- data.frame(x1 = rnorm(n), x2 = rnorm(n))
+#' d$y <- as.integer(d$x1 - 0.5 * d$x2 + rnorm(n) > 0)
+#' fit <- semiBRM(y ~ x1 + x2, data = d, control = list(iterlim = 8))
+#' head(predict(fit))
 #' head(predict(fit, type = "link"))
+#' predict(fit, newdata = d[1:2, ], se.fit = TRUE)
 predict.semiBRM <- function(object, newdata = NULL,
                             type = c("response", "link"),
                             se.fit = FALSE, h = NULL, ...) {

@@ -9,6 +9,17 @@
 #' @param ... unused.
 #' @return A data frame.
 #' @name semiBRM-tidy
+#' @examples
+#' set.seed(1)
+#' n <- 60
+#' d <- data.frame(x1 = rnorm(n), x2 = rnorm(n))
+#' d$y <- as.integer(d$x1 - 0.4 * d$x2 + rnorm(n) > 0)
+#' fit <- semiBRM(y ~ x1 + x2, data = d, control = list(iterlim = 8))
+#' if (requireNamespace("broom", quietly = TRUE)) {
+#'   broom::tidy(fit, conf.int = TRUE)
+#'   broom::glance(fit)
+#'   head(broom::augment(fit))
+#' }
 #' @export
 tidy.semiBRM <- function(x, conf.int = FALSE, conf.level = 0.95,
                          type = c("asymptotic", "hessian", "sandwich"), ...) {
@@ -21,8 +32,7 @@ tidy.semiBRM <- function(x, conf.int = FALSE, conf.level = 0.95,
     std.error = cf[, "Std. Error"],
     statistic = cf[, "z value"],
     p.value = cf[, "Pr(>|z|)"],
-    row.names = NULL,
-    stringsAsFactors = FALSE
+    row.names = NULL
   )
   if (isTRUE(conf.int)) {
     ci <- confint(x, level = conf.level, type = type)
@@ -44,8 +54,7 @@ glance.semiBRM <- function(x, ...) {
     df = attr(ll, "df"),
     df.residual = x$df.residual,
     n.trim = sum(x$trimming.indicator),
-    tau = x$trimming.level,
-    stringsAsFactors = FALSE
+    tau = x$trimming.level
   )
 }
 
@@ -59,8 +68,7 @@ augment.semiBRM <- function(x, newdata = NULL, se_fit = FALSE, ...) {
     out <- data.frame(
       .fitted = as.numeric(x$fitted.values),
       .resid = as.numeric(x$y - x$fitted.values),
-      .index = as.numeric(x$linear.predictors),
-      stringsAsFactors = FALSE
+      .index = as.numeric(x$linear.predictors)
     )
     if (!is.null(x$y)) out$y <- x$y
     if (se_fit) out$.se.fit <- predict(x, se.fit = TRUE)$se.fit
@@ -136,5 +144,11 @@ get_predict.semiBRM <- function(model, newdata, type = "response", ...) {
     pred_type <- "response"
   }
   pred <- predict(model, newdata = newdata, type = pred_type, se.fit = FALSE)
-  data.frame(rowid = seq_along(pred), estimate = as.numeric(pred))
+  out <- data.frame(estimate = as.numeric(pred))
+  # marginaleffects 1.0 keeps rowid only when newdata already has that column.
+  if (is.data.frame(newdata) && "rowid" %in% names(newdata) &&
+      nrow(newdata) == nrow(out)) {
+    out$rowid <- newdata$rowid
+  }
+  out
 }

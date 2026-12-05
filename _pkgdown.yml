@@ -1,0 +1,55 @@
+url: https://henrykye.github.io/semiBRM/
+
+template:
+  bootstrap: 5
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, github]
+
+reference:
+  - title: Model Fitting
+    desc: Fit a Klein-Spady single-index binary response model.
+    contents:
+      - semiBRM
+      - semiBRM-package
+      - get_num_threads
+      - set_num_threads
+  - title: Inference & Marginal Effects
+    desc: Coefficients, variance, intervals, and marginal effects.
+    contents:
+      - coef.semiBRM
+      - vcov.semiBRM
+      - confint.semiBRM
+      - summary.semiBRM
+      - logLik.semiBRM
+      - nobs.semiBRM
+      - MarginalEffects
+  - title: Predictions & Diagnostics
+    desc: Predictions, residuals, the link plot, and the model frame.
+    contents:
+      - predict.semiBRM
+      - fitted.semiBRM
+      - residuals.semiBRM
+      - plot.semiBRM
+      - semiBRM-model-frame
+      - TrimmingIndicator
+  - title: Bandwidth Selection
+    desc: Kernel bandwidths and the leave-one-out Gaussian smoother.
+    contents:
+      - BandwidthGridSearch
+      - GaussianNadarayaWatsonEstimator
+  - title: Tidy & Ecosystem Integration
+    desc: broom, insight, and marginaleffects methods.
+    contents:
+      - semiBRM-tidy
+
+articles:
+  - title: Articles
+    navbar: Articles
+    contents:
+      - semiBRM
+
+news:
+  cran_dates: false

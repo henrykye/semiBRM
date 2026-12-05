@@ -1,5 +1,7 @@
 ---
-output: github_document
+output:
+  github_document:
+    html_preview: false
 ---
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
@@ -9,8 +11,13 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
   fig.path = "man/figures/README-",
+  fig.width = 6,
+  fig.height = 4,
   out.width = "100%"
 )
+library(semiBRM)
+set.seed(1)
+set_num_threads(2L)
 ```
 
 # semiBRM: Semiparametric Binary Response Models
@@ -38,25 +45,92 @@ The development version can be installed from GitHub:
 remotes::install_github("henrykye/semiBRM")
 ```
 
-## Example
+## A misspecified link
 
-```{r eval = FALSE}
-library(semiBRM)
-set.seed(1)
-n <- 400
-d <- data.frame(x1 = rnorm(n), x2 = rnorm(n), x3 = rnorm(n))
-d$y <- as.integer(d$x1 - 0.5 * d$x2 + 0.25 * d$x3 + rnorm(n) > 0)
+The design below has heteroskedastic errors, so probit and logit are the
+wrong link. `iterlim` is kept small so the example finishes quickly;
+raise it for a real fit. Divide a parametric slope by its coefficient on
+`x1` to put it on the same ratio scale as `semiBRM`.
 
-fit <- semiBRM(y ~ x1 + x2 + x3, data = d)
-coef(fit)          # anchor is +/- 1; the rest are ratios
-vcov(fit)          # Klein-Spady asymptotic variance
-head(predict(fit)) # P(Y = 1 | x), a numeric vector
-predict(fit, se.fit = TRUE)
-MarginalEffects(fit, "x2", delta = 0.1, trimming = TRUE)
-plot(fit)          # nonparametric link vs probit and logit
+```{r}
+n <- 120
+d <- data.frame(x1 = rnorm(n), x2 = rnorm(n))
+d$y <- as.integer(d$x1 - 0.5 * d$x2 + rnorm(n) * (0.35 + abs(d$x1)) > 0)
+
+fit <- semiBRM(y ~ x1 + x2, data = d, control = list(iterlim = 15))
+probit <- glm(y ~ x1 + x2, family = binomial(link = "probit"), data = d)
+logit <- glm(y ~ x1 + x2, family = binomial(link = "logit"), data = d)
+
+coef(fit)
+b_probit <- coef(probit)
+c(x1 = 1, x2 = unname(b_probit["x2"] / b_probit["x1"]))
+b_logit <- coef(logit)
+c(x1 = 1, x2 = unname(b_logit["x2"] / b_logit["x1"]))
 ```
 
-See `vignette("semiBRM")` for a comparison with `glm()`.
+The anchor coefficient is fixed, so `summary()` leaves its standard error
+blank.
+
+```{r}
+summary(fit)
+```
+
+## Predictions, effects, and the link
+
+`predict()` matches `predict.glm()`: a numeric vector of conditional
+probabilities by default, the index when `type = "link"`, and a list with
+`fit` and `se.fit` when `se.fit = TRUE`.
+
+```{r}
+head(predict(fit))
+head(predict(fit, type = "link"))
+str(predict(fit, se.fit = TRUE)[c("fit", "se.fit")])
+```
+
+`MarginalEffects()` is a finite-difference average effect with an
+influence-function standard error. `delta = 0.1` is a tenth of a unit,
+so the reported effect is about a tenth of a per-unit slope.
+`plot()` draws the estimated link against probit and logit curves on
+the same index.
+
+```{r link, fig.alt = "Estimated Klein-Spady link with probit and logit curves on the same index."}
+MarginalEffects(fit, variable = "x2", delta = 0.1, trimming = TRUE)
+plot(fit)
+```
+
+## Bandwidth
+
+The fit uses the Silverman bandwidth. `BandwidthGridSearch()` scores a
+fixed grid by McFadden's pseudo R-squared on the trimmed sample.
+
+```{r}
+BandwidthGridSearch(fit, criterion = "McF.R2", bandwidth = c(0.4, 0.8, 1.2))
+```
+
+## broom and marginaleffects
+
+`broom::tidy()` and `broom::glance()` are the tables `modelsummary`
+prints. `augment()` adds the fitted probability, the residual, and the
+index. `marginaleffects::avg_slopes()` uses the same coefficient vector
+and variance matrix.
+
+```{r}
+broom::tidy(fit, conf.int = TRUE)
+broom::glance(fit)
+head(broom::augment(fit))
+marginaleffects::avg_slopes(fit, variables = "x2")
+```
+
+```{r}
+modelsummary::modelsummary(
+  list(Probit = probit, Logit = logit, `Klein-Spady` = fit),
+  output = "data.frame",
+  stars = FALSE
+)
+```
+
+See `vignette("semiBRM")` for the same comparison with a short discussion
+of the normalization.
 
 ## References
 

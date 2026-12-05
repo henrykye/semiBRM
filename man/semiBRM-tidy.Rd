@@ -40,3 +40,15 @@ A data frame.
 \description{
 Tidy a semiBRM fit
 }
+\examples{
+set.seed(1)
+n <- 60
+d <- data.frame(x1 = rnorm(n), x2 = rnorm(n))
+d$y <- as.integer(d$x1 - 0.4 * d$x2 + rnorm(n) > 0)
+fit <- semiBRM(y ~ x1 + x2, data = d, control = list(iterlim = 8))
+if (requireNamespace("broom", quietly = TRUE)) {
+  broom::tidy(fit, conf.int = TRUE)
+  broom::glance(fit)
+  head(broom::augment(fit))
+}
+}

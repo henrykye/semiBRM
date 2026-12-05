@@ -82,7 +82,7 @@
 #' x2 <- rnorm(n)
 #' y <- as.integer(x1 - 0.5 * x2 + rnorm(n) > 0)
 #' fit <- semiBRM(y ~ x1 + x2, control = list(iterlim = 12))
-#' MarginalEffects(fit, "x1", delta = 0.1)
+#' MarginalEffects(fit, "x1", delta = 0.1, trimming = TRUE)
 MarginalEffects <- function(fit, variable, delta, p.cutoffs = NULL,
                             h = NULL, trimming = FALSE) {
   if (!inherits(fit, "semiBRM")) stop("`fit` must be a semiBRM fit.", call. = FALSE)

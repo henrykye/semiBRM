@@ -42,8 +42,10 @@ Predict conditional probabilities or the index
 \examples{
 set.seed(1)
 n <- 60
-x1 <- rnorm(n)
-y <- as.integer(x1 + rnorm(n) > 0)
-fit <- semiBRM(y ~ x1, control = list(iterlim = 5))
+d <- data.frame(x1 = rnorm(n), x2 = rnorm(n))
+d$y <- as.integer(d$x1 - 0.5 * d$x2 + rnorm(n) > 0)
+fit <- semiBRM(y ~ x1 + x2, data = d, control = list(iterlim = 8))
+head(predict(fit))
 head(predict(fit, type = "link"))
+predict(fit, newdata = d[1:2, ], se.fit = TRUE)
 }

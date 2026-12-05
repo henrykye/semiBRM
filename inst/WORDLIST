@@ -4,10 +4,12 @@ François
 GaussianNadarayaWatsonEstimator
 MarginalEffects
 McF
+McFadden
 Nadaraya
 OpenMP
 Rcpp
 RcppArmadillo
+README
 Silverman
 Silverman's
 Spady
@@ -23,7 +25,9 @@ eddelbuettel
 heteroskedastic
 https
 jae
+marginaleffects
 maxLik
+modelsummary
 maximizer
 misspecified
 multithreading

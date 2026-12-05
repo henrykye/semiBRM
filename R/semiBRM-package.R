@@ -25,7 +25,7 @@
 #' @references
 #' \insertAllCited{}
 #'
-#' @author Hyungil Kye \email{henrykye301@@gmail.com}
+#' @author Henry Kye \email{henrykye301@@gmail.com}
 #'
 #' @useDynLib semiBRM, .registration = TRUE
 #' @importFrom Rcpp evalCpp

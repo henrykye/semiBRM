@@ -1,5 +1,7 @@
 # semiBRM 0.1.0
 
+Initial CRAN release.
+
 ## CRAN modernization
 
 * Raised the R dependency to 4.5.0, matching the oldest R in the `R-CMD-check` matrix (`oldrel-1`), and set minimum versions on the current CRAN lines of the Imports and Suggests packages.
@@ -18,6 +20,6 @@
 
 # semiBRM 0.0.1
 
-## The 1st release to CRAN
+## Development snapshot
 
-* This offers a general framework to implement semiparametric binary response models in R.
+* Unpublished prototype of a semiparametric binary response model. Not released on CRAN.

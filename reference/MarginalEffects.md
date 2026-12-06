@@ -14,7 +14,9 @@ MarginalEffects(
   delta,
   p.cutoffs = NULL,
   h = NULL,
-  trimming = FALSE
+  trimming = FALSE,
+  se = c("influence", "bootstrap"),
+  nboot = 50L
 )
 ```
 
@@ -40,11 +42,26 @@ MarginalEffects(
 - h:
 
   optional bandwidth. The default is the Silverman \\n^{-1/5}\\ rule.
+  `"cv"` uses
+  [`select_bandwidth`](https://henrykye.com/semiBRM/reference/select_bandwidth.md)
+  and does not replace the estimation exponent `r`.
 
 - trimming:
 
   if `TRUE`, average only over index points inside the fit's trimming
   quantiles (`fit$trimming.level`, not the bandwidth exponent).
+
+- se:
+
+  `"influence"` (the default) is the influence-function standard error.
+  `"bootstrap"` is the pairs bootstrap used by
+  [`vcov.semiBRM`](https://henrykye.com/semiBRM/reference/vcov.semiBRM.md).
+  The point estimate does not change. Bootstrap replications use the
+  resolved `h` and do not rerun cross-validation.
+
+- nboot:
+
+  number of bootstrap replications when `se = "bootstrap"`.
 
 ## Value
 

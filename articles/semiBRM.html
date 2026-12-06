@@ -175,11 +175,23 @@ coefficient vector and variance matrix.</p>
 <div class="section level2">
 <h2 id="bandwidth">Bandwidth<a class="anchor" aria-label="anchor" href="#bandwidth"></a>
 </h2>
-<p>Estimation uses the Silverman rule.
-<code><a href="../reference/BandwidthGridSearch.html">BandwidthGridSearch()</a></code> scores other bandwidths by
-leave-one-out fit on the trimmed sample. McFadden’s pseudo R-squared is
-the default. A short fixed grid avoids drawing random candidates.</p>
+<p>Slope estimation uses the Silverman rule with exponent <code>r</code>
+(default <code>1/6.01</code>). Probabilities and marginal effects use a
+separate rule with exponent <code>1/5</code>.
+<code><a href="../reference/select_bandwidth.html">select_bandwidth()</a></code> picks that link bandwidth by maximizing
+the trimmed leave-one-out log-likelihood on a fixed log grid.
+<code>h = "cv"</code> passes the choice into <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>,
+<code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code>, and <code><a href="../reference/MarginalEffects.html">MarginalEffects()</a></code>. It does not
+change <code>r</code>.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">ks</span>, h <span class="op">=</span> <span class="st">"cv"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 0.4460930 0.5498062 0.2569139 0.6989349 0.3895952 0.8566828</span></span></code></pre></div>
+<p><code><a href="../reference/BandwidthGridSearch.html">BandwidthGridSearch()</a></code> scores a grid on the trimmed
+leave-one-out fit. McFadden’s pseudo R-squared remains the default.
+<code>"loo.logLik"</code> is the criterion behind
+<code><a href="../reference/select_bandwidth.html">select_bandwidth()</a></code>. The default grid is log-spaced, so a
+supplied grid is only needed when you want particular candidates.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/BandwidthGridSearch.html">BandwidthGridSearch</a></span><span class="op">(</span><span class="va">ks</span>, criterion <span class="op">=</span> <span class="st">"McF.R2"</span>, bandwidth <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.35</span>, <span class="fl">0.7</span>, <span class="fl">1.2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $bandwidth.best</span></span>
 <span><span class="co">#&gt; [1] 0.35</span></span>
@@ -195,6 +207,13 @@ the default. A short fixed grid avoids drawing random candidates.</p>
 <span><span class="co">#&gt; 1      0.35 0.1656407</span></span>
 <span><span class="co">#&gt; 2      0.70 0.1545110</span></span>
 <span><span class="co">#&gt; 3      1.20 0.1214219</span></span></code></pre></div>
+<p><code>se = "bootstrap"</code> on <code><a href="../reference/MarginalEffects.html">MarginalEffects()</a></code> and
+on <code>predict(..., se.fit = TRUE)</code> refits the pairs bootstrap
+already used by <code>vcov(..., type = "bootstrap")</code>. The default
+standard errors stay the influence function and the analytic
+kernel-plus-delta-method calculation. The bootstrap uses the bandwidth
+you pass and does not run the cross-validation again.
+<code>boot.se</code> remains defunct.</p>
 </div>
 <div class="section level2">
 <h2 id="broom">broom<a class="anchor" aria-label="anchor" href="#broom"></a>
@@ -204,7 +223,7 @@ the default. A short fixed grid avoids drawing random candidates.</p>
 anchor coefficient has no standard error, because it is normalized.
 <code>augment()</code> adds the fitted probability, the response
 residual, and the index.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">broom</span><span class="fu">::</span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">ks</span>, conf.int <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   term   estimate std.error statistic     p.value  conf.low  conf.high</span></span>
 <span><span class="co">#&gt; 1   x1  1.0000000        NA        NA          NA        NA         NA</span></span>
@@ -227,7 +246,7 @@ residual, and the index.</p>
 <p>Probit and logit include an intercept; the semiparametric fit does
 not. <code>modelsummary()</code> lines the slope ratios up through
 <code>tidy()</code>.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">modelsummary</span><span class="fu">::</span><span class="fu"><a href="https://modelsummary.com/man/modelsummary.html" class="external-link">modelsummary</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>Probit <span class="op">=</span> <span class="va">probit</span>, Logit <span class="op">=</span> <span class="va">logit</span>, `Klein-Spady` <span class="op">=</span> <span class="va">ks</span><span class="op">)</span>,</span>
 <span>  output <span class="op">=</span> <span class="st">"data.frame"</span>,</span>

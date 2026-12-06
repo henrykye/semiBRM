@@ -19,7 +19,10 @@ fitted(object, h = NULL, ...)
 
 - h:
 
-  optional positive bandwidth.
+  optional positive bandwidth, or `"cv"` to use
+  [`select_bandwidth`](https://henrykye.com/semiBRM/reference/select_bandwidth.md).
+  The default is the stored fit, which uses the Silverman \\n^{-1/5}\\
+  rule.
 
 - ...:
 

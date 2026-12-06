@@ -12,6 +12,8 @@ predict(
   type = c("response", "link"),
   se.fit = FALSE,
   h = NULL,
+  se = c("analytic", "bootstrap"),
+  nboot = 50L,
   ...
 )
 ```
@@ -35,16 +37,30 @@ predict(
 
 - se.fit:
 
-  if `TRUE`, return a list with `fit`, `se.fit`, and `in.support`.
-  Response standard errors add the kernel variance of the
-  Nadaraya-Watson regression to the delta-method variance from
+  if `TRUE`, return a list with `fit`, `se.fit`, and `in.support`. With
+  `se = "analytic"` (the default), response standard errors add the
+  kernel variance of the Nadaraya-Watson regression to the delta-method
+  variance from
   [`vcov.semiBRM`](https://henrykye.com/semiBRM/reference/vcov.semiBRM.md).
   Link standard errors are the delta-method standard errors of the
-  index. The normalized coefficient has variance 0.
+  index. The normalized coefficient has variance 0. `se = "bootstrap"`
+  replaces those standard errors with the pairs bootstrap used by
+  `vcov(..., type = "bootstrap")`. The bootstrap spread is not added to
+  the analytic kernel variance.
 
 - h:
 
-  optional bandwidth for `type = "response"`.
+  optional bandwidth for `type = "response"`, or `"cv"` for
+  [`select_bandwidth`](https://henrykye.com/semiBRM/reference/select_bandwidth.md).
+  `se` is used only when `se.fit = TRUE`.
+
+- se:
+
+  `"analytic"` or `"bootstrap"`. Used only when `se.fit = TRUE`.
+
+- nboot:
+
+  number of bootstrap replications when `se = "bootstrap"`.
 
 - ...:
 

@@ -275,6 +275,8 @@ Predictions, residuals, the link plot, and the model frame.
 
 Kernel bandwidths and the leave-one-out Gaussian smoother.
 
+- [`select_bandwidth()`](https://henrykye.com/semiBRM/reference/select_bandwidth.md)
+  : Leave-one-out bandwidth for the link
 - [`BandwidthGridSearch()`](https://henrykye.com/semiBRM/reference/BandwidthGridSearch.md)
   : Bandwidth grid search
 - [`GaussianNadarayaWatsonEstimator()`](https://henrykye.com/semiBRM/reference/GaussianNadarayaWatsonEstimator.md)

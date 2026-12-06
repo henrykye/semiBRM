@@ -123,11 +123,29 @@ marginaleffects::avg_slopes(ks, variables = "x2", newdata = d)
 
 ## Bandwidth
 
-Estimation uses the Silverman rule.
+Slope estimation uses the Silverman rule with exponent `r` (default
+`1/6.01`). Probabilities and marginal effects use a separate rule with
+exponent `1/5`.
+[`select_bandwidth()`](https://henrykye.com/semiBRM/reference/select_bandwidth.md)
+picks that link bandwidth by maximizing the trimmed leave-one-out
+log-likelihood on a fixed log grid. `h = "cv"` passes the choice into
+[`predict()`](https://rdrr.io/r/stats/predict.html),
+[`fitted()`](https://rdrr.io/r/stats/fitted.values.html), and
+[`MarginalEffects()`](https://henrykye.com/semiBRM/reference/MarginalEffects.md).
+It does not change `r`.
+
+``` r
+
+head(predict(ks, h = "cv"))
+#> [1] 0.4460930 0.5498062 0.2569139 0.6989349 0.3895952 0.8566828
+```
+
 [`BandwidthGridSearch()`](https://henrykye.com/semiBRM/reference/BandwidthGridSearch.md)
-scores other bandwidths by leave-one-out fit on the trimmed sample.
-McFadden’s pseudo R-squared is the default. A short fixed grid avoids
-drawing random candidates.
+scores a grid on the trimmed leave-one-out fit. McFadden’s pseudo
+R-squared remains the default. `"loo.logLik"` is the criterion behind
+[`select_bandwidth()`](https://henrykye.com/semiBRM/reference/select_bandwidth.md).
+The default grid is log-spaced, so a supplied grid is only needed when
+you want particular candidates.
 
 ``` r
 
@@ -147,6 +165,14 @@ BandwidthGridSearch(ks, criterion = "McF.R2", bandwidth = c(0.35, 0.7, 1.2))
 #> 2      0.70 0.1545110
 #> 3      1.20 0.1214219
 ```
+
+`se = "bootstrap"` on
+[`MarginalEffects()`](https://henrykye.com/semiBRM/reference/MarginalEffects.md)
+and on `predict(..., se.fit = TRUE)` refits the pairs bootstrap already
+used by `vcov(..., type = "bootstrap")`. The default standard errors
+stay the influence function and the analytic kernel-plus-delta-method
+calculation. The bootstrap uses the bandwidth you pass and does not run
+the cross-validation again. `boot.se` remains defunct.
 
 ## broom
 

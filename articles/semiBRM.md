@@ -7,11 +7,10 @@ and returns coefficients, a variance matrix, predictions, and marginal
 effects in the same shapes.
 
 The intercept is not identified. One continuous regressor is normalized
-to $`\pm 1`$, and the other coefficients are ratios to that regressor.
-On a normal-error design, probit estimates the same ratios. The
-comparison below uses heteroskedastic errors, where a probit or logit
-link is misspecified and the estimated link can bend away from either
-curve.
+to \pm 1, and the other coefficients are ratios to that regressor. On a
+normal-error design, probit estimates the same ratios. The comparison
+below uses heteroskedastic errors, where a probit or logit link is
+misspecified and the estimated link can bend away from either curve.
 
 ## Fit
 

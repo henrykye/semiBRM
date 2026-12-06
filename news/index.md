@@ -22,7 +22,7 @@ Initial CRAN release.
 - The OpenMP thread count is chosen in `.onLoad()`, capped by
   `OMP_THREAD_LIMIT` and `_R_CHECK_LIMIT_CORES_`, and passed as
   `num_threads()` instead of changing the global OpenMP setting.
-- Leave-one-out kernels no longer copy an (O(N^2)) submatrix. Kernel
+- Leave-one-out kernels no longer copy an O(N^2) submatrix. Kernel
   underflow is protected, and C++ errors use `Rcpp::stop()`.
 - The Klein-Spady criterion has an analytical score.
   [`vcov()`](https://rdrr.io/r/stats/vcov.html) returns the

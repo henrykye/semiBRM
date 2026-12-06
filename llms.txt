@@ -7,9 +7,9 @@ The formula interface follows
 [`glm()`](https://rdrr.io/r/stats/glm.html).
 
 The intercept is not identified. One continuous regressor is normalized
-to $`\pm 1`$ (`normalize` chooses the column; `sign` chooses the sign,
-or `"auto"` aligns it with a probit pilot). The remaining coefficients
-are ratios to that anchor.
+to \pm 1 (`normalize` chooses the column; `sign` chooses the sign, or
+`"auto"` aligns it with a probit pilot). The remaining coefficients are
+ratios to that anchor.
 
 Computation is in C++ through [Rcpp](https://www.rcpp.org/), with
 optional OpenMP. The thread count is set when the package loads and

@@ -5,9 +5,13 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Semiparametric Binary Response Models • semiBRM</title>
-<script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="katex-auto.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/Source_Sans_3-0.5.0/font.css" rel="stylesheet">
+<link href="deps/Source_Code_Pro-0.5.0/font.css" rel="stylesheet">
+<link href="deps/Source_Serif_4-0.5.0/font.css" rel="stylesheet">
+<link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Semiparametric Binary Response Models">
 <meta name="description" content="Semiparametric single-index estimation for binary responses using the Klein and Spady (1993) &lt;doi:10.2307/2951556&gt; quasi-maximum likelihood estimator. The link function is left unspecified and estimated with a leave-one-out Gaussian Nadaraya-Watson kernel, with analytical scores, a conditional-centered asymptotic variance, marginal effects, and a glm-style interface. Computation uses Rcpp with optional OpenMP multithreading.">
@@ -17,7 +21,7 @@
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top bg-primary" data-bs-theme="dark" aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="index.html">semiBRM</a>
 
@@ -57,7 +61,7 @@
 <div class="page-header"><h1 id="semibrm-semiparametric-binary-response-models">semiBRM: Semiparametric Binary Response Models<a class="anchor" aria-label="anchor" href="#semibrm-semiparametric-binary-response-models"></a>
 </h1></div>
 <p><strong>semiBRM</strong> fits the Klein and Spady (1993) single-index binary response model. The link is estimated by a leave-one-out Gaussian Nadaraya-Watson kernel, and the slope ratios are estimated by quasi-maximum likelihood. The formula interface follows <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>.</p>
-<p>The intercept is not identified. One continuous regressor is normalized to <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>±</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">\pm 1</annotation></semantics></math> (<code>normalize</code> chooses the column; <code>sign</code> chooses the sign, or <code>"auto"</code> aligns it with a probit pilot). The remaining coefficients are ratios to that anchor.</p>
+<p>The intercept is not identified. One continuous regressor is normalized to <span class="math inline">\pm 1</span> (<code>normalize</code> chooses the column; <code>sign</code> chooses the sign, or <code>"auto"</code> aligns it with a probit pilot). The remaining coefficients are ratios to that anchor.</p>
 <p>Computation is in C++ through <a href="https://www.rcpp.org/" class="external-link">Rcpp</a>, with optional OpenMP. The thread count is set when the package loads and respects <code>OMP_THREAD_LIMIT</code> and <code>_R_CHECK_LIMIT_CORES_</code>.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>

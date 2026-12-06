@@ -13,3 +13,6 @@
 ^src/.*\.o$
 ^src/.*\.so$
 ^src/.*\.dll$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$

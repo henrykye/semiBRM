@@ -28,7 +28,7 @@ Initial CRAN release.
   [`vcov()`](https://rdrr.io/r/stats/vcov.html) returns the
   conditional-centered asymptotic variance, with Hessian, sandwich, and
   bootstrap alternatives.
-- [`MarginalEffects()`](https://henrykye.github.io/semiBRM/reference/MarginalEffects.md)
+- [`MarginalEffects()`](https://henrykye.com/semiBRM/reference/MarginalEffects.md)
   trims with `trimming.level` and returns influence-function standard
   errors.
 - [`predict()`](https://rdrr.io/r/stats/predict.html) matches

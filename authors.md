@@ -10,12 +10,12 @@ Source:
 [`DESCRIPTION`](https://github.com/henrykye/semiBRM/blob/main/DESCRIPTION)
 
 Kye H (2026). *semiBRM: Semiparametric Binary Response Models*. R
-package version 0.1.0, <https://github.com/henrykye/semiBRM>.
+package version 0.1.0, <https://henrykye.com/semiBRM/>.
 
     @Manual{,
       title = {semiBRM: Semiparametric Binary Response Models},
       author = {Henry Kye},
       year = {2026},
       note = {R package version 0.1.0},
-      url = {https://github.com/henrykye/semiBRM},
+      url = {https://henrykye.com/semiBRM/},
     }

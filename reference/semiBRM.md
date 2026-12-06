@@ -54,7 +54,7 @@ semiBRM(
 - tau:
 
   trimming level passed to
-  [`TrimmingIndicator`](https://henrykye.github.io/semiBRM/reference/TrimmingIndicator.md).
+  [`TrimmingIndicator`](https://henrykye.com/semiBRM/reference/TrimmingIndicator.md).
   The pilot step trims on the continuous columns of `x`; the primary
   step trims on the pilot index. The default `0.025` keeps the central
   95 percent of that index.
@@ -116,9 +116,9 @@ binary response models.” *Econometrica*, **61**(2), 387–421.
 
 ## See also
 
-[MarginalEffects](https://henrykye.github.io/semiBRM/reference/MarginalEffects.md),
-[BandwidthGridSearch](https://henrykye.github.io/semiBRM/reference/BandwidthGridSearch.md),
-[vcov.semiBRM](https://henrykye.github.io/semiBRM/reference/vcov.semiBRM.md)
+[MarginalEffects](https://henrykye.com/semiBRM/reference/MarginalEffects.md),
+[BandwidthGridSearch](https://henrykye.com/semiBRM/reference/BandwidthGridSearch.md),
+[vcov.semiBRM](https://henrykye.com/semiBRM/reference/vcov.semiBRM.md)
 
 ## Examples
 

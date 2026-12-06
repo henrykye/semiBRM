@@ -1,7 +1,7 @@
 # Confidence intervals
 
 Wald intervals from
-[`vcov.semiBRM`](https://henrykye.github.io/semiBRM/reference/vcov.semiBRM.md).
+[`vcov.semiBRM`](https://henrykye.com/semiBRM/reference/vcov.semiBRM.md).
 The normalized coefficient is not estimated, so its interval is `NA`.
 
 ## Usage
@@ -34,7 +34,7 @@ confint(
 - type:
 
   variance estimator. See
-  [`vcov.semiBRM`](https://henrykye.github.io/semiBRM/reference/vcov.semiBRM.md).
+  [`vcov.semiBRM`](https://henrykye.com/semiBRM/reference/vcov.semiBRM.md).
 
 - ...:
 

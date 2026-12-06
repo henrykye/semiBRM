@@ -18,7 +18,7 @@ summary(object, type = c("asymptotic", "hessian", "sandwich"), ...)
 - type:
 
   variance estimator passed to
-  [`vcov.semiBRM`](https://henrykye.github.io/semiBRM/reference/vcov.semiBRM.md).
+  [`vcov.semiBRM`](https://henrykye.com/semiBRM/reference/vcov.semiBRM.md).
   Bootstrap variances are not used here; request those from `vcov`.
 
 - ...:

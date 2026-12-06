@@ -33,6 +33,8 @@ binary response models.” *Econometrica*, **61**(2), 387–421.
 
 Useful links:
 
+- <https://henrykye.com/semiBRM/>
+
 - <https://github.com/henrykye/semiBRM>
 
 - Report bugs at <https://github.com/henrykye/semiBRM/issues>

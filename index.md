@@ -101,7 +101,7 @@ str(predict(fit, se.fit = TRUE)[c("fit", "se.fit")])
 #>   ..- attr(*, "names")= chr [1:120] "1" "2" "3" "4" ...
 ```
 
-[`MarginalEffects()`](https://henrykye.github.io/semiBRM/reference/MarginalEffects.md)
+[`MarginalEffects()`](https://henrykye.com/semiBRM/reference/MarginalEffects.md)
 is a finite-difference average effect with an influence-function
 standard error. `delta = 0.1` is a tenth of a unit, so the reported
 effect is about a tenth of a per-unit slope.
@@ -122,7 +122,7 @@ index.](reference/figures/README-link-1.png)
 ## Bandwidth
 
 The fit uses the Silverman bandwidth.
-[`BandwidthGridSearch()`](https://henrykye.github.io/semiBRM/reference/BandwidthGridSearch.md)
+[`BandwidthGridSearch()`](https://henrykye.com/semiBRM/reference/BandwidthGridSearch.md)
 scores a fixed grid by McFadden’s pseudo R-squared on the trimmed
 sample.
 
@@ -206,7 +206,7 @@ modelsummary::modelsummary(
 ```
 
 See
-[`vignette("semiBRM")`](https://henrykye.github.io/semiBRM/articles/semiBRM.md)
+[`vignette("semiBRM")`](https://henrykye.com/semiBRM/articles/semiBRM.md)
 for the same comparison with a short discussion of the normalization.
 
 ## References

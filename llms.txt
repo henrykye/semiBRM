@@ -101,7 +101,7 @@ str(predict(fit, se.fit = TRUE)[c("fit", "se.fit")])
 #>   ..- attr(*, "names")= chr [1:120] "1" "2" "3" "4" ...
 ```
 
-[`MarginalEffects()`](https://henrykye.github.io/semiBRM/reference/MarginalEffects.md)
+[`MarginalEffects()`](https://henrykye.com/semiBRM/reference/MarginalEffects.md)
 is a finite-difference average effect with an influence-function
 standard error. `delta = 0.1` is a tenth of a unit, so the reported
 effect is about a tenth of a per-unit slope.
@@ -122,7 +122,7 @@ index.](reference/figures/README-link-1.png)
 ## Bandwidth
 
 The fit uses the Silverman bandwidth.
-[`BandwidthGridSearch()`](https://henrykye.github.io/semiBRM/reference/BandwidthGridSearch.md)
+[`BandwidthGridSearch()`](https://henrykye.com/semiBRM/reference/BandwidthGridSearch.md)
 scores a fixed grid by McFadden’s pseudo R-squared on the trimmed
 sample.
 
@@ -206,7 +206,7 @@ modelsummary::modelsummary(
 ```
 
 See
-[`vignette("semiBRM")`](https://henrykye.github.io/semiBRM/articles/semiBRM.md)
+[`vignette("semiBRM")`](https://henrykye.com/semiBRM/articles/semiBRM.md)
 for the same comparison with a short discussion of the normalization.
 
 ## References
@@ -221,72 +221,72 @@ estimator for binary response models. *Econometrica*, *61*(2), 387-421.
 
 Fit a Klein-Spady single-index binary response model.
 
-- [`semiBRM()`](https://henrykye.github.io/semiBRM/reference/semiBRM.md)
-  : Semiparametric binary response model
-- [`semiBRM-package`](https://henrykye.github.io/semiBRM/reference/semiBRM-package.md)
+- [`semiBRM()`](https://henrykye.com/semiBRM/reference/semiBRM.md) :
+  Semiparametric binary response model
+- [`semiBRM-package`](https://henrykye.com/semiBRM/reference/semiBRM-package.md)
   : Semiparametric Binary Response Models
-- [`get_num_threads()`](https://henrykye.github.io/semiBRM/reference/get_num_threads.md)
+- [`get_num_threads()`](https://henrykye.com/semiBRM/reference/get_num_threads.md)
   : Get the number of threads
-- [`set_num_threads()`](https://henrykye.github.io/semiBRM/reference/set_num_threads.md)
+- [`set_num_threads()`](https://henrykye.com/semiBRM/reference/set_num_threads.md)
   : Set the number of threads
 
 ## Inference & Marginal Effects
 
 Coefficients, variance, intervals, and marginal effects.
 
-- [`coef(`*`<semiBRM>`*`)`](https://henrykye.github.io/semiBRM/reference/coef.semiBRM.md)
+- [`coef(`*`<semiBRM>`*`)`](https://henrykye.com/semiBRM/reference/coef.semiBRM.md)
   : Coefficients
-- [`vcov(`*`<semiBRM>`*`)`](https://henrykye.github.io/semiBRM/reference/vcov.semiBRM.md)
+- [`vcov(`*`<semiBRM>`*`)`](https://henrykye.com/semiBRM/reference/vcov.semiBRM.md)
   : Variance-covariance matrix
-- [`confint(`*`<semiBRM>`*`)`](https://henrykye.github.io/semiBRM/reference/confint.semiBRM.md)
+- [`confint(`*`<semiBRM>`*`)`](https://henrykye.com/semiBRM/reference/confint.semiBRM.md)
   : Confidence intervals
-- [`summary(`*`<semiBRM>`*`)`](https://henrykye.github.io/semiBRM/reference/summary.semiBRM.md)
+- [`summary(`*`<semiBRM>`*`)`](https://henrykye.com/semiBRM/reference/summary.semiBRM.md)
   : Summary of a semiBRM fit
-- [`logLik(`*`<semiBRM>`*`)`](https://henrykye.github.io/semiBRM/reference/logLik.semiBRM.md)
+- [`logLik(`*`<semiBRM>`*`)`](https://henrykye.com/semiBRM/reference/logLik.semiBRM.md)
   : Log-likelihood
-- [`nobs(`*`<semiBRM>`*`)`](https://henrykye.github.io/semiBRM/reference/nobs.semiBRM.md)
+- [`nobs(`*`<semiBRM>`*`)`](https://henrykye.com/semiBRM/reference/nobs.semiBRM.md)
   : Number of observations
-- [`MarginalEffects()`](https://henrykye.github.io/semiBRM/reference/MarginalEffects.md)
+- [`MarginalEffects()`](https://henrykye.com/semiBRM/reference/MarginalEffects.md)
   : Marginal effects
 
 ## Predictions & Diagnostics
 
 Predictions, residuals, the link plot, and the model frame.
 
-- [`predict(`*`<semiBRM>`*`)`](https://henrykye.github.io/semiBRM/reference/predict.semiBRM.md)
+- [`predict(`*`<semiBRM>`*`)`](https://henrykye.com/semiBRM/reference/predict.semiBRM.md)
   : Predict conditional probabilities or the index
-- [`fitted(`*`<semiBRM>`*`)`](https://henrykye.github.io/semiBRM/reference/fitted.semiBRM.md)
+- [`fitted(`*`<semiBRM>`*`)`](https://henrykye.com/semiBRM/reference/fitted.semiBRM.md)
   : Fitted probabilities
-- [`residuals(`*`<semiBRM>`*`)`](https://henrykye.github.io/semiBRM/reference/residuals.semiBRM.md)
+- [`residuals(`*`<semiBRM>`*`)`](https://henrykye.com/semiBRM/reference/residuals.semiBRM.md)
   : Residuals
-- [`plot(`*`<semiBRM>`*`)`](https://henrykye.github.io/semiBRM/reference/plot.semiBRM.md)
+- [`plot(`*`<semiBRM>`*`)`](https://henrykye.com/semiBRM/reference/plot.semiBRM.md)
   : Plot the estimated link against probit and logit
-- [`formula(`*`<semiBRM>`*`)`](https://henrykye.github.io/semiBRM/reference/semiBRM-model-frame.md)
-  [`terms(`*`<semiBRM>`*`)`](https://henrykye.github.io/semiBRM/reference/semiBRM-model-frame.md)
-  [`model.frame(`*`<semiBRM>`*`)`](https://henrykye.github.io/semiBRM/reference/semiBRM-model-frame.md)
-  [`model.matrix(`*`<semiBRM>`*`)`](https://henrykye.github.io/semiBRM/reference/semiBRM-model-frame.md)
-  [`na.action(`*`<semiBRM>`*`)`](https://henrykye.github.io/semiBRM/reference/semiBRM-model-frame.md)
-  [`update(`*`<semiBRM>`*`)`](https://henrykye.github.io/semiBRM/reference/semiBRM-model-frame.md)
+- [`formula(`*`<semiBRM>`*`)`](https://henrykye.com/semiBRM/reference/semiBRM-model-frame.md)
+  [`terms(`*`<semiBRM>`*`)`](https://henrykye.com/semiBRM/reference/semiBRM-model-frame.md)
+  [`model.frame(`*`<semiBRM>`*`)`](https://henrykye.com/semiBRM/reference/semiBRM-model-frame.md)
+  [`model.matrix(`*`<semiBRM>`*`)`](https://henrykye.com/semiBRM/reference/semiBRM-model-frame.md)
+  [`na.action(`*`<semiBRM>`*`)`](https://henrykye.com/semiBRM/reference/semiBRM-model-frame.md)
+  [`update(`*`<semiBRM>`*`)`](https://henrykye.com/semiBRM/reference/semiBRM-model-frame.md)
   : Formula, terms, model frame, and model matrix
-- [`TrimmingIndicator()`](https://henrykye.github.io/semiBRM/reference/TrimmingIndicator.md)
+- [`TrimmingIndicator()`](https://henrykye.com/semiBRM/reference/TrimmingIndicator.md)
   : Trimming indicator
 
 ## Bandwidth Selection
 
 Kernel bandwidths and the leave-one-out Gaussian smoother.
 
-- [`BandwidthGridSearch()`](https://henrykye.github.io/semiBRM/reference/BandwidthGridSearch.md)
+- [`BandwidthGridSearch()`](https://henrykye.com/semiBRM/reference/BandwidthGridSearch.md)
   : Bandwidth grid search
-- [`GaussianNadarayaWatsonEstimator()`](https://henrykye.github.io/semiBRM/reference/GaussianNadarayaWatsonEstimator.md)
+- [`GaussianNadarayaWatsonEstimator()`](https://henrykye.com/semiBRM/reference/GaussianNadarayaWatsonEstimator.md)
   : Nadaraya-Watson estimator with a Gaussian kernel
 
 ## Tidy & Ecosystem Integration
 
 broom, insight, and marginaleffects methods.
 
-- [`tidy(`*`<semiBRM>`*`)`](https://henrykye.github.io/semiBRM/reference/semiBRM-tidy.md)
-  [`glance(`*`<semiBRM>`*`)`](https://henrykye.github.io/semiBRM/reference/semiBRM-tidy.md)
-  [`augment(`*`<semiBRM>`*`)`](https://henrykye.github.io/semiBRM/reference/semiBRM-tidy.md)
+- [`tidy(`*`<semiBRM>`*`)`](https://henrykye.com/semiBRM/reference/semiBRM-tidy.md)
+  [`glance(`*`<semiBRM>`*`)`](https://henrykye.com/semiBRM/reference/semiBRM-tidy.md)
+  [`augment(`*`<semiBRM>`*`)`](https://henrykye.com/semiBRM/reference/semiBRM-tidy.md)
   : Tidy a semiBRM fit
 
 # Articles
@@ -294,4 +294,4 @@ broom, insight, and marginaleffects methods.
 ### Articles
 
 - [Klein-Spady estimation versus probit and
-  logit](https://henrykye.github.io/semiBRM/articles/semiBRM.md):
+  logit](https://henrykye.com/semiBRM/articles/semiBRM.md):

@@ -38,7 +38,7 @@ augment(x, newdata = NULL, se_fit = FALSE, ...)
 - type:
 
   variance estimator. See
-  [`vcov.semiBRM`](https://henrykye.github.io/semiBRM/reference/vcov.semiBRM.md).
+  [`vcov.semiBRM`](https://henrykye.com/semiBRM/reference/vcov.semiBRM.md).
 
 - ...:
 

@@ -38,7 +38,7 @@ predict(
   if `TRUE`, return a list with `fit`, `se.fit`, and `in.support`.
   Response standard errors add the kernel variance of the
   Nadaraya-Watson regression to the delta-method variance from
-  [`vcov.semiBRM`](https://henrykye.github.io/semiBRM/reference/vcov.semiBRM.md).
+  [`vcov.semiBRM`](https://henrykye.com/semiBRM/reference/vcov.semiBRM.md).
   Link standard errors are the delta-method standard errors of the
   index. The normalized coefficient has variance 0.
 

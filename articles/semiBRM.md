@@ -96,7 +96,7 @@ index.](semiBRM_files/figure-html/link-1.png)
 
 ## Marginal effects
 
-[`MarginalEffects()`](https://henrykye.github.io/semiBRM/reference/MarginalEffects.md)
+[`MarginalEffects()`](https://henrykye.com/semiBRM/reference/MarginalEffects.md)
 reports a finite-difference average effect and an influence-function
 standard error. `delta = 0.1` shifts `x2` by a tenth of a unit, so this
 effect is about a tenth of the per-unit slope from
@@ -125,7 +125,7 @@ marginaleffects::avg_slopes(ks, variables = "x2", newdata = d)
 ## Bandwidth
 
 Estimation uses the Silverman rule.
-[`BandwidthGridSearch()`](https://henrykye.github.io/semiBRM/reference/BandwidthGridSearch.md)
+[`BandwidthGridSearch()`](https://henrykye.com/semiBRM/reference/BandwidthGridSearch.md)
 scores other bandwidths by leave-one-out fit on the trimmed sample.
 McFadden’s pseudo R-squared is the default. A short fixed grid avoids
 drawing random candidates.

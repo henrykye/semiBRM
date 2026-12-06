@@ -10,6 +10,8 @@
   type = c("response", "link"),
   se.fit = FALSE,
   h = NULL,
+  se = c("analytic", "bootstrap"),
+  nboot = 50L,
   ...
 )
 }
@@ -24,12 +26,23 @@ original fit are not rebuilt; pass the estimation design to
 the single index \eqn{x'\hat\beta}.}
 
 \item{se.fit}{if \code{TRUE}, return a list with \code{fit}, \code{se.fit},
-and \code{in.support}. Response standard errors add the kernel variance
-of the Nadaraya-Watson regression to the delta-method variance from
-\code{\link{vcov.semiBRM}}. Link standard errors are the delta-method
-standard errors of the index. The normalized coefficient has variance 0.}
+and \code{in.support}. With \code{se = "analytic"} (the default),
+response standard errors add the kernel variance of the Nadaraya-Watson
+regression to the delta-method variance from \code{\link{vcov.semiBRM}}.
+Link standard errors are the delta-method standard errors of the index.
+The normalized coefficient has variance 0. \code{se = "bootstrap"}
+replaces those standard errors with the pairs bootstrap used by
+\code{vcov(..., type = "bootstrap")}. The bootstrap spread is not added
+to the analytic kernel variance.}
 
-\item{h}{optional bandwidth for \code{type = "response"}.}
+\item{h}{optional bandwidth for \code{type = "response"}, or \code{"cv"}
+for \code{\link{select_bandwidth}}. \code{se} is used only when
+\code{se.fit = TRUE}.}
+
+\item{se}{\code{"analytic"} or \code{"bootstrap"}. Used only when
+\code{se.fit = TRUE}.}
+
+\item{nboot}{number of bootstrap replications when \code{se = "bootstrap"}.}
 
 \item{...}{unused. A defunct \code{boot.se} argument produces a warning.}
 }

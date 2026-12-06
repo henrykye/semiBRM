@@ -96,14 +96,32 @@ marginaleffects::avg_slopes(ks, variables = "x2", newdata = d)
 
 ## Bandwidth
 
-Estimation uses the Silverman rule. `BandwidthGridSearch()` scores other
-bandwidths by leave-one-out fit on the trimmed sample. McFadden's pseudo
-R-squared is the default. A short fixed grid avoids drawing random
-candidates.
+Slope estimation uses the Silverman rule with exponent `r` (default
+`1/6.01`). Probabilities and marginal effects use a separate rule with
+exponent `1/5`. `select_bandwidth()` picks that link bandwidth by
+maximizing the trimmed leave-one-out log-likelihood on a fixed log grid.
+`h = "cv"` passes the choice into `predict()`, `fitted()`, and
+`MarginalEffects()`. It does not change `r`.
+
+```{r}
+head(predict(ks, h = "cv"))
+```
+
+`BandwidthGridSearch()` scores a grid on the trimmed leave-one-out fit.
+McFadden's pseudo R-squared remains the default. `"loo.logLik"` is the
+criterion behind `select_bandwidth()`. The default grid is log-spaced, so
+a supplied grid is only needed when you want particular candidates.
 
 ```{r}
 BandwidthGridSearch(ks, criterion = "McF.R2", bandwidth = c(0.35, 0.7, 1.2))
 ```
+
+`se = "bootstrap"` on `MarginalEffects()` and on
+`predict(..., se.fit = TRUE)` refits the pairs bootstrap already used by
+`vcov(..., type = "bootstrap")`. The default standard errors stay the
+influence function and the analytic kernel-plus-delta-method calculation.
+The bootstrap uses the bandwidth you pass and does not run the
+cross-validation again. `boot.se` remains defunct.
 
 ## broom
 

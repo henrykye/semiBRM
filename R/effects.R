@@ -68,10 +68,18 @@
 #' @param delta size of the shift in the regressor's own units.
 #' @param p.cutoffs optional probabilities that split the sample into
 #'   quantile groups of \code{variable}. \code{NULL} returns the average effect.
-#' @param h optional bandwidth. The default is the Silverman \eqn{n^{-1/5}} rule.
+#' @param h optional bandwidth. The default is the Silverman \eqn{n^{-1/5}}
+#'   rule. \code{"cv"} uses \code{\link{select_bandwidth}} and does not
+#'   replace the estimation exponent \code{r}.
 #' @param trimming if \code{TRUE}, average only over index points inside the
 #'   fit's trimming quantiles (\code{fit$trimming.level}, not the bandwidth
 #'   exponent).
+#' @param se \code{"influence"} (the default) is the influence-function
+#'   standard error. \code{"bootstrap"} is the pairs bootstrap used by
+#'   \code{\link{vcov.semiBRM}}. The point estimate does not change.
+#'   Bootstrap replications use the resolved \code{h} and do not rerun
+#'   cross-validation.
+#' @param nboot number of bootstrap replications when \code{se = "bootstrap"}.
 #' @return A named vector with \code{Marg.Eff} and \code{Std.Err}, or a matrix
 #'   with one row per quantile group.
 #' @export
@@ -84,7 +92,9 @@
 #' fit <- semiBRM(y ~ x1 + x2, control = list(iterlim = 12))
 #' MarginalEffects(fit, "x1", delta = 0.1, trimming = TRUE)
 MarginalEffects <- function(fit, variable, delta, p.cutoffs = NULL,
-                            h = NULL, trimming = FALSE) {
+                            h = NULL, trimming = FALSE,
+                            se = c("influence", "bootstrap"), nboot = 50L) {
+  se <- match.arg(se)
   if (!inherits(fit, "semiBRM")) stop("`fit` must be a semiBRM fit.", call. = FALSE)
   if (!is.numeric(delta) || length(delta) != 1L || !is.finite(delta)) {
     stop("`delta` must be a finite number.", call. = FALSE)
@@ -109,7 +119,7 @@ MarginalEffects <- function(fit, variable, delta, p.cutoffs = NULL,
     )
   }
   v <- as.vector(X %*% beta)
-  if (is.null(h)) h <- .rot_h(v, 1/5)
+  h <- .resolve_link_h(fit, h, v)
   base <- .me_vector(X, y, beta, j, delta, h)
   me <- base$me
   use <- rep(TRUE, length(y))
@@ -126,7 +136,13 @@ MarginalEffects <- function(fit, variable, delta, p.cutoffs = NULL,
   }
 
   if (is.null(p.cutoffs)) {
-    return(one_group(which(use)))
+    est <- one_group(which(use))
+    if (se == "bootstrap") {
+      est["Std.Err"] <- .bootstrap_me_se(
+        fit, variable, delta, h, trimming, NULL, nboot
+      )
+    }
+    return(est)
   }
   if (!is.numeric(p.cutoffs) || any(!is.finite(p.cutoffs)) ||
       any(p.cutoffs <= 0 | p.cutoffs >= 1)) {
@@ -149,7 +165,28 @@ MarginalEffects <- function(fit, variable, delta, p.cutoffs = NULL,
     }
     out[g, ] <- one_group(which(use & in_g))
   }
+  if (se == "bootstrap") {
+    out[, "Std.Err"] <- .bootstrap_me_se(
+      fit, variable, delta, h, trimming, p.cutoffs, nboot
+    )
+  }
   out
+}
+
+.bootstrap_me_se <- function(fit, variable, delta, h, trimming, p.cutoffs, nboot) {
+  refits <- .bootstrap_refits(fit, nboot)
+  pts <- lapply(refits, function(fb) {
+    MarginalEffects(
+      fb, variable = variable, delta = delta, p.cutoffs = p.cutoffs,
+      h = h, trimming = trimming, se = "influence"
+    )
+  })
+  if (is.null(p.cutoffs)) {
+    draws <- vapply(pts, function(z) unname(z[["Marg.Eff"]]), numeric(1))
+    return(.boot_sd(draws))
+  }
+  draws <- vapply(pts, function(z) z[, "Marg.Eff"], numeric(nrow(pts[[1L]])))
+  apply(draws, 1L, .boot_sd)
 }
 
 .classification_table <- function(y, yhat) {
@@ -160,18 +197,22 @@ MarginalEffects <- function(fit, variable, delta, p.cutoffs = NULL,
 
 #' Bandwidth grid search
 #'
-#' Scores a grid of bandwidths by in-sample leave-one-out fit. The default
-#' grid is \code{n.bandwidth} draws from \eqn{[h_0/3, 3 h_0]}, where
-#' \eqn{h_0} is the Silverman \eqn{n^{-1/5}} bandwidth. Pass \code{bandwidth}
-#' to score a fixed grid of any length.
+#' Scores a grid of bandwidths by in-sample leave-one-out fit on the trimmed
+#' sample. The default grid is \code{n.bandwidth} log-spaced points on
+#' \eqn{[h_0/3, 3 h_0]}, where \eqn{h_0} is the Silverman \eqn{n^{-1/5}}
+#' bandwidth. Pass \code{bandwidth} to score a fixed grid of any length.
+#' This chooses a bandwidth for the link. It does not replace the estimation
+#' exponent \code{r}.
 #'
 #' @param fit a fitted \code{semiBRM} object.
-#' @param criterion \code{"McF.R2"}, \code{"accuracy"}, or \code{"precision"}.
-#'   McFadden's pseudo R-squared uses the trimmed sample in both the model
-#'   and the null log-likelihood. Accuracy and precision are computed from a
-#'   0.5 threshold on a table that always has classes 0 and 1.
-#' @param n.bandwidth size of the random grid. Ignored when \code{bandwidth}
-#'   is supplied.
+#' @param criterion \code{"McF.R2"}, \code{"accuracy"}, \code{"precision"}, or
+#'   \code{"loo.logLik"}. McFadden's pseudo R-squared uses the trimmed sample
+#'   in both the model and the null log-likelihood. Accuracy and precision
+#'   are computed from a 0.5 threshold on a table that always has classes 0
+#'   and 1. \code{"loo.logLik"} is the trimmed leave-one-out log-likelihood
+#'   and is the criterion used by \code{\link{select_bandwidth}}.
+#' @param n.bandwidth size of the log-spaced grid. Ignored when
+#'   \code{bandwidth} is supplied.
 #' @param bandwidth optional numeric vector of bandwidths to score.
 #' @return A list with \code{bandwidth.best}, \code{criterion.value},
 #'   \code{criterion}, and the scoreboard \code{bandwidth}.
@@ -183,7 +224,7 @@ MarginalEffects <- function(fit, variable, delta, p.cutoffs = NULL,
 #' y <- as.integer(x1 + rnorm(n) > 0)
 #' fit <- semiBRM(y ~ x1, control = list(iterlim = 5))
 #' BandwidthGridSearch(fit, bandwidth = c(0.4, 0.8))
-BandwidthGridSearch <- function(fit, criterion = c("McF.R2", "accuracy", "precision"),
+BandwidthGridSearch <- function(fit, criterion = c("McF.R2", "accuracy", "precision", "loo.logLik"),
                                 n.bandwidth = 50, bandwidth = NULL) {
   if (!inherits(fit, "semiBRM")) stop("`fit` must be a semiBRM fit.", call. = FALSE)
   criterion <- match.arg(criterion)
@@ -193,10 +234,7 @@ BandwidthGridSearch <- function(fit, criterion = c("McF.R2", "accuracy", "precis
   n <- length(y)
   h0 <- .rot_h(v, 1/5)
   if (is.null(bandwidth)) {
-    if (!is.numeric(n.bandwidth) || length(n.bandwidth) != 1L || n.bandwidth < 1) {
-      stop("`n.bandwidth` must be a positive integer.", call. = FALSE)
-    }
-    h_grid <- sort(stats::runif(as.integer(n.bandwidth), min = h0 / 3, max = 3 * h0))
+    h_grid <- .log_bandwidth_grid(h0, n.bandwidth)
   } else {
     h_grid <- as.numeric(bandwidth)
     if (!length(h_grid) || any(!is.finite(h_grid)) || any(h_grid <= 0)) {
@@ -214,8 +252,10 @@ BandwidthGridSearch <- function(fit, criterion = c("McF.R2", "accuracy", "precis
     prob <- GaussianNadarayaWatsonEstimator(v, y, h_grid[i])
     prob_ <- prob[trim == 1L]
     prob_ <- pmin(pmax(prob_, 1e-12), 1 - 1e-12)
-    if (criterion == "McF.R2") {
-      logLik1 <- sum(ifelse(y_ == 1L, log(prob_), log(1 - prob_)))
+    logLik1 <- sum(ifelse(y_ == 1L, log(prob_), log(1 - prob_)))
+    if (criterion == "loo.logLik") {
+      scoreboard[i, 2L] <- logLik1
+    } else if (criterion == "McF.R2") {
       pbar <- min(max(mean(y_), 1e-12), 1 - 1e-12)
       logLik0 <- n_ * (pbar * log(pbar) + (1 - pbar) * log(1 - pbar))
       scoreboard[i, 2L] <- 1 - logLik1 / logLik0
@@ -238,4 +278,34 @@ BandwidthGridSearch <- function(fit, criterion = c("McF.R2", "accuracy", "precis
     criterion = criterion,
     bandwidth = scoreboard
   )
+}
+
+#' Leave-one-out bandwidth for the link
+#'
+#' Chooses the Gaussian bandwidth that maximizes the trimmed leave-one-out
+#' log-likelihood on the fitted index. The grid is \code{n} log-spaced points
+#' on \eqn{[h_0/3, 3 h_0]}, where \eqn{h_0} is the Silverman \eqn{n^{-1/5}}
+#' bandwidth. \code{predict()}, \code{fitted()}, and \code{MarginalEffects()}
+#' accept \code{h = "cv"} as a shorthand for this choice. It does not replace
+#' the estimation exponent \code{r}.
+#'
+#' @param fit a fitted \code{semiBRM} object.
+#' @param n number of log-spaced bandwidths.
+#' @return The list returned by \code{\link{BandwidthGridSearch}} with
+#'   \code{criterion = "loo.logLik"}. \code{bandwidth.best} is the selected
+#'   bandwidth.
+#' @export
+#' @examples
+#' set.seed(1)
+#' n <- 60
+#' x1 <- rnorm(n)
+#' y <- as.integer(x1 + rnorm(n) > 0)
+#' fit <- semiBRM(y ~ x1, control = list(iterlim = 5))
+#' select_bandwidth(fit, n = 5)$bandwidth.best
+select_bandwidth <- function(fit, n = 21L) {
+  if (!inherits(fit, "semiBRM")) stop("`fit` must be a semiBRM fit.", call. = FALSE)
+  v <- as.vector(fit$x %*% coef(fit))
+  h0 <- .rot_h(v, 1/5)
+  grid <- .log_bandwidth_grid(h0, n, arg = "n")
+  BandwidthGridSearch(fit, criterion = "loo.logLik", bandwidth = grid)
 }

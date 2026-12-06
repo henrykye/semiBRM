@@ -311,7 +311,9 @@ coef.semiBRM <- function(object, ...) {
 #' with exponent \eqn{1/5}.
 #'
 #' @param object a fitted \code{semiBRM} object.
-#' @param h optional positive bandwidth.
+#' @param h optional positive bandwidth, or \code{"cv"} to use
+#'   \code{\link{select_bandwidth}}. The default is the stored fit, which
+#'   uses the Silverman \eqn{n^{-1/5}} rule.
 #' @param ... unused.
 #' @return A numeric vector. With \code{na.exclude}, omitted rows are restored.
 #' @export
@@ -321,7 +323,7 @@ fitted.semiBRM <- function(object, h = NULL, ...) {
     fv <- object$fitted.values
   } else {
     v <- as.vector(object$x %*% coef(object))
-    if (is.null(h)) h <- .rot_h(v, 1/5)
+    h <- .resolve_link_h(object, h, v)
     fv <- GaussianNadarayaWatsonEstimator(v, object$y, h)
   }
   stats::napredict(object$na.action, fv)
@@ -336,11 +338,20 @@ fitted.semiBRM <- function(object, h = NULL, ...) {
 #' @param type \code{"response"} for \eqn{P(Y=1 \mid x)} or \code{"link"} for
 #'   the single index \eqn{x'\hat\beta}.
 #' @param se.fit if \code{TRUE}, return a list with \code{fit}, \code{se.fit},
-#'   and \code{in.support}. Response standard errors add the kernel variance
-#'   of the Nadaraya-Watson regression to the delta-method variance from
-#'   \code{\link{vcov.semiBRM}}. Link standard errors are the delta-method
-#'   standard errors of the index. The normalized coefficient has variance 0.
-#' @param h optional bandwidth for \code{type = "response"}.
+#'   and \code{in.support}. With \code{se = "analytic"} (the default),
+#'   response standard errors add the kernel variance of the Nadaraya-Watson
+#'   regression to the delta-method variance from \code{\link{vcov.semiBRM}}.
+#'   Link standard errors are the delta-method standard errors of the index.
+#'   The normalized coefficient has variance 0. \code{se = "bootstrap"}
+#'   replaces those standard errors with the pairs bootstrap used by
+#'   \code{vcov(..., type = "bootstrap")}. The bootstrap spread is not added
+#'   to the analytic kernel variance.
+#' @param h optional bandwidth for \code{type = "response"}, or \code{"cv"}
+#'   for \code{\link{select_bandwidth}}. \code{se} is used only when
+#'   \code{se.fit = TRUE}.
+#' @param se \code{"analytic"} or \code{"bootstrap"}. Used only when
+#'   \code{se.fit = TRUE}.
+#' @param nboot number of bootstrap replications when \code{se = "bootstrap"}.
 #' @param ... unused. A defunct \code{boot.se} argument produces a warning.
 #' @return A numeric vector, or a list when \code{se.fit = TRUE}.
 #' @export
@@ -355,7 +366,9 @@ fitted.semiBRM <- function(object, h = NULL, ...) {
 #' predict(fit, newdata = d[1:2, ], se.fit = TRUE)
 predict.semiBRM <- function(object, newdata = NULL,
                             type = c("response", "link"),
-                            se.fit = FALSE, h = NULL, ...) {
+                            se.fit = FALSE, h = NULL,
+                            se = c("analytic", "bootstrap"),
+                            nboot = 50L, ...) {
   if (!inherits(object, "semiBRM")) stop("`object` must be a semiBRM fit.", call. = FALSE)
   type <- match.arg(type)
   dots <- list(...)
@@ -365,13 +378,14 @@ predict.semiBRM <- function(object, newdata = NULL,
       call. = FALSE
     )
   }
+  se_type <- if (isTRUE(se.fit)) match.arg(se) else NA_character_
   beta <- coef(object)
   X <- .design_from_newdata(object, newdata)
   ok <- stats::complete.cases(X)
   v_train <- as.vector(object$x %*% beta)
-  if (is.null(h)) h <- .rot_h(v_train, 1/5)
+  h <- .resolve_link_h(object, h, v_train)
   n <- length(object$y)
-  V <- if (isTRUE(se.fit)) vcov(object, type = "asymptotic") else NULL
+  V <- if (identical(se_type, "analytic")) vcov(object, type = "asymptotic") else NULL
 
   link <- rep(NA_real_, nrow(X))
   if (any(ok)) link[ok] <- as.vector(X[ok, , drop = FALSE] %*% beta)
@@ -383,7 +397,7 @@ predict.semiBRM <- function(object, newdata = NULL,
   if (type == "link") {
     fit <- link
     se <- NULL
-    if (isTRUE(se.fit)) {
+    if (identical(se_type, "analytic")) {
       se <- rep(NA_real_, nrow(X))
       if (any(ok)) {
         XV <- X[ok, , drop = FALSE] %*% V
@@ -415,7 +429,7 @@ predict.semiBRM <- function(object, newdata = NULL,
         dens <- scored$density
       }
       fit <- pmin(pmax(fit, 0), 1)
-      if (isTRUE(se.fit)) {
+      if (identical(se_type, "analytic")) {
         int_k2 <- 1 / (2 * sqrt(pi))
         if (is.null(newdata) && length(deriv) == n && length(fit) == n) {
           g <- deriv
@@ -437,6 +451,10 @@ predict.semiBRM <- function(object, newdata = NULL,
         }
       }
     }
+  }
+
+  if (identical(se_type, "bootstrap")) {
+    se <- .bootstrap_prediction_se(object, X, type, h, nboot)
   }
 
   if (!is.null(newdata)) {
@@ -503,17 +521,14 @@ vcov.semiBRM <- function(object,
   .full_vcov(object, Vsand)
 }
 
-.vcov_bootstrap <- function(object, nboot) {
-  nboot <- as.integer(nboot)
+.bootstrap_refits <- function(object, nboot) {
+  nboot <- suppressWarnings(as.integer(nboot)[1L])
   if (!is.finite(nboot) || nboot < 2L) {
     stop("`nboot` must be an integer of at least 2.", call. = FALSE)
   }
   X <- object$x
   y <- object$y
   n <- nrow(X)
-  k <- ncol(X)
-  cn <- names(coef(object))
-  draws <- matrix(NA_real_, nboot, k)
   # maxLik returns an S4 MaxControl object; pass a plain list back in.
   iterlim <- 25L
   ctrl0 <- object$control
@@ -528,9 +543,10 @@ vcov.semiBRM <- function(object,
     iterlim <- min(25L, as.integer(raw_iter))
   }
   ctrl <- list(iterlim = max(1L, iterlim))
+  fits <- vector("list", nboot)
   for (b in seq_len(nboot)) {
     ii <- sample.int(n, n, replace = TRUE)
-    fitb <- tryCatch(
+    fits[[b]] <- tryCatch(
       semiBRM.default(
         X[ii, , drop = FALSE], y[ii],
         r = object$r, tau = object$trimming.level,
@@ -539,12 +555,43 @@ vcov.semiBRM <- function(object,
       ),
       error = function(e) NULL
     )
-    if (!is.null(fitb)) draws[b, ] <- coef(fitb)
   }
+  fits <- fits[!vapply(fits, is.null, logical(1L))]
+  if (length(fits) < 2L) {
+    stop("Bootstrap failed: fewer than two replications converged.", call. = FALSE)
+  }
+  fits
+}
+
+.bootstrap_prediction_se <- function(object, X, type, h, nboot) {
+  fits <- .bootstrap_refits(object, nboot)
+  n <- nrow(X)
+  ok <- stats::complete.cases(X)
+  P <- matrix(NA_real_, length(fits), n)
+  for (b in seq_along(fits)) {
+    beta_b <- coef(fits[[b]])
+    link_b <- rep(NA_real_, n)
+    if (any(ok)) link_b[ok] <- as.vector(X[ok, , drop = FALSE] %*% beta_b)
+    if (type == "link") {
+      P[b, ] <- link_b
+    } else if (any(ok)) {
+      v_b <- as.vector(fits[[b]]$x %*% beta_b)
+      P[b, ok] <- GaussianNadarayaWatsonEstimator(
+        v_b, fits[[b]]$y, h, args = link_b[ok]
+      )
+    }
+  }
+  apply(P, 2L, .boot_sd)
+}
+
+.vcov_bootstrap <- function(object, nboot) {
+  fits <- .bootstrap_refits(object, nboot)
+  draws <- do.call(rbind, lapply(fits, coef))
   ok <- stats::complete.cases(draws)
   if (sum(ok) < 2L) {
-    stop("Bootstrap variance failed: fewer than two replications converged.", call. = FALSE)
+    stop("Bootstrap failed: fewer than two replications converged.", call. = FALSE)
   }
+  cn <- names(coef(object))
   V <- stats::cov(draws[ok, , drop = FALSE])
   dimnames(V) <- list(cn, cn)
   # The anchor is held fixed inside every replication.

@@ -2,8 +2,18 @@ url: https://henrykye.com/semiBRM/
 
 template:
   bootstrap: 5
+  bootswatch: cosmo
+  theme: arrow-light
+  math-rendering: katex
+  bslib:
+    primary: "#1F4E79"
+    base_font: {google: "Source Sans 3"}
+    heading_font: {google: "Source Serif 4"}
+    code_font: {google: "Source Code Pro"}
 
 navbar:
+  bg: primary
+  type: dark
   structure:
     left: [intro, reference, articles, news]
     right: [search, github]

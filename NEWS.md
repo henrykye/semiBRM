@@ -10,7 +10,7 @@ Initial CRAN release.
 * GitHub Actions uses `actions/checkout@v6` and the current r-lib/actions v2 check matrix.
 * Removed the deprecated `CXX_STD = CXX11` flag and the RcppArmadillo dependency.
 * The OpenMP thread count is chosen in `.onLoad()`, capped by `OMP_THREAD_LIMIT` and `_R_CHECK_LIMIT_CORES_`, and passed as `num_threads()` instead of changing the global OpenMP setting.
-* Leave-one-out kernels no longer copy an \(O(N^2)\) submatrix. Kernel underflow is protected, and C++ errors use `Rcpp::stop()`.
+* Leave-one-out kernels no longer copy an $O(N^2)$ submatrix. Kernel underflow is protected, and C++ errors use `Rcpp::stop()`.
 * The Klein-Spady criterion has an analytical score. `vcov()` returns the conditional-centered asymptotic variance, with Hessian, sandwich, and bootstrap alternatives.
 * `MarginalEffects()` trims with `trimming.level` and returns influence-function standard errors.
 * `predict()` matches `predict.glm()`: a numeric vector by default, `type = "response"` or `"link"`, and a `fit` / `se.fit` list when `se.fit = TRUE`.

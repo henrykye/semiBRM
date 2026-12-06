@@ -9,7 +9,9 @@
 \arguments{
 \item{object}{a fitted \code{semiBRM} object.}
 
-\item{h}{optional positive bandwidth.}
+\item{h}{optional positive bandwidth, or \code{"cv"} to use
+\code{\link{select_bandwidth}}. The default is the stored fit, which
+uses the Silverman \eqn{n^{-1/5}} rule.}
 
 \item{...}{unused.}
 }

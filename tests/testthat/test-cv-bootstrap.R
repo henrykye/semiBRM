@@ -1,0 +1,58 @@
+test_that("loo log-likelihood ranks a fixed grid and cv bandwidth predicts", {
+  grid <- c(0.3, 1.5)
+  scored <- BandwidthGridSearch(.fit_test, criterion = "loo.logLik", bandwidth = grid)
+  expect_equal(scored$criterion, "loo.logLik")
+  expect_true(unname(scored$bandwidth.best) %in% grid)
+  expect_true(is.finite(scored$criterion.value))
+  pr <- predict(.fit_test, h = "cv")
+  expect_length(pr, .n_test)
+  expect_true(all(pr >= 0 & pr <= 1))
+  fv <- fitted(.fit_test, h = "cv")
+  expect_length(fv, .n_test)
+  expect_true(all(fv >= 0 & fv <= 1))
+  me <- MarginalEffects(.fit_test, "x2", delta = 0.1, h = "cv")
+  expect_true(is.finite(unname(me["Marg.Eff"])))
+})
+
+test_that("the default bandwidth grid is deterministic", {
+  a <- BandwidthGridSearch(.fit_test, n.bandwidth = 5)
+  b <- BandwidthGridSearch(.fit_test, n.bandwidth = 5)
+  expect_equal(a$criterion, "McF.R2")
+  expect_equal(a$bandwidth, b$bandwidth)
+  expect_equal(a$bandwidth.best, b$bandwidth.best)
+  expect_equal(nrow(a$bandwidth), 5L)
+  expect_false(any(duplicated(a$bandwidth[, "bandwidth"])))
+})
+
+# One short fit shared by the bootstrap standard-error tests.
+set.seed(11)
+.n_boot <- 48L
+.d_boot <- data.frame(x1 = rnorm(.n_boot), x2 = rnorm(.n_boot))
+.d_boot$y <- as.integer(.d_boot$x1 - 0.3 * .d_boot$x2 + rnorm(.n_boot) > 0)
+.fit_boot <- semiBRM(y ~ x1 + x2, data = .d_boot, control = list(iterlim = 6))
+
+test_that("bootstrap marginal effects keep the influence-function point estimate", {
+  inf <- MarginalEffects(.fit_boot, "x2", delta = 0.1)
+  set.seed(2)
+  boot <- MarginalEffects(.fit_boot, "x2", delta = 0.1, se = "bootstrap", nboot = 3)
+  expect_named(boot, c("Marg.Eff", "Std.Err"))
+  expect_equal(unname(boot["Marg.Eff"]), unname(inf["Marg.Eff"]))
+  expect_gt(unname(boot["Std.Err"]), 0)
+})
+
+test_that("bootstrap predict returns fit, se.fit, and in.support", {
+  set.seed(3)
+  pr <- predict(.fit_boot, se.fit = TRUE, se = "bootstrap", nboot = 3)
+  expect_named(pr, c("fit", "se.fit", "in.support"))
+  expect_length(pr$fit, .n_boot)
+  expect_equal(pr$fit, predict(.fit_boot))
+  expect_true(all(pr$fit >= 0 & pr$fit <= 1))
+  expect_true(all(is.finite(pr$se.fit)))
+  expect_type(pr$in.support, "logical")
+  set.seed(4)
+  lk <- predict(.fit_boot, type = "link", se.fit = TRUE, se = "bootstrap", nboot = 3)
+  expect_named(lk, c("fit", "se.fit", "in.support"))
+  expect_equal(lk$fit, predict(.fit_boot, type = "link"))
+  expect_true(all(is.finite(lk$se.fit)))
+  expect_gt(max(lk$se.fit), 0)
+})

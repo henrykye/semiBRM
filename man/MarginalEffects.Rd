@@ -10,7 +10,9 @@ MarginalEffects(
   delta,
   p.cutoffs = NULL,
   h = NULL,
-  trimming = FALSE
+  trimming = FALSE,
+  se = c("influence", "bootstrap"),
+  nboot = 50L
 )
 }
 \arguments{
@@ -23,11 +25,21 @@ MarginalEffects(
 \item{p.cutoffs}{optional probabilities that split the sample into
 quantile groups of \code{variable}. \code{NULL} returns the average effect.}
 
-\item{h}{optional bandwidth. The default is the Silverman \eqn{n^{-1/5}} rule.}
+\item{h}{optional bandwidth. The default is the Silverman \eqn{n^{-1/5}}
+rule. \code{"cv"} uses \code{\link{select_bandwidth}} and does not
+replace the estimation exponent \code{r}.}
 
 \item{trimming}{if \code{TRUE}, average only over index points inside the
 fit's trimming quantiles (\code{fit$trimming.level}, not the bandwidth
 exponent).}
+
+\item{se}{\code{"influence"} (the default) is the influence-function
+standard error. \code{"bootstrap"} is the pairs bootstrap used by
+\code{\link{vcov.semiBRM}}. The point estimate does not change.
+Bootstrap replications use the resolved \code{h} and do not rerun
+cross-validation.}
+
+\item{nboot}{number of bootstrap replications when \code{se = "bootstrap"}.}
 }
 \value{
 A named vector with \code{Marg.Eff} and \code{Std.Err}, or a matrix

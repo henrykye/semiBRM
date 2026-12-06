@@ -36,6 +36,37 @@
   1.06 * s * length(v)^(-power)
 }
 
+.log_bandwidth_grid <- function(h0, n, arg = "n.bandwidth") {
+  n <- suppressWarnings(as.integer(n)[1L])
+  if (!is.finite(n) || n < 1L) {
+    stop("`", arg, "` must be a positive integer.", call. = FALSE)
+  }
+  if (n == 1L) return(h0)
+  exp(seq(log(h0 / 3), log(3 * h0), length.out = n))
+}
+
+.resolve_link_h <- function(fit, h, v = NULL) {
+  if (is.null(v)) v <- as.vector(fit$x %*% coef(fit))
+  if (is.null(h)) return(.rot_h(v, 1/5))
+  if (is.character(h)) {
+    if (length(h) == 1L && identical(h, "cv")) {
+      return(select_bandwidth(fit)$bandwidth.best)
+    }
+    stop("`h` must be a positive number or \"cv\".", call. = FALSE)
+  }
+  h <- suppressWarnings(as.numeric(h)[1L])
+  if (!is.finite(h) || h <= 0) {
+    stop("`h` must be a positive number or \"cv\".", call. = FALSE)
+  }
+  h
+}
+
+.boot_sd <- function(x) {
+  x <- x[is.finite(x)]
+  if (length(x) < 2L) return(NA_real_)
+  stats::sd(x)
+}
+
 .beta_from_theta <- function(theta, k, anchor, anchor_sign, names) {
   beta <- numeric(k)
   beta[anchor] <- anchor_sign

@@ -6,7 +6,7 @@
 \usage{
 BandwidthGridSearch(
   fit,
-  criterion = c("McF.R2", "accuracy", "precision"),
+  criterion = c("McF.R2", "accuracy", "precision", "loo.logLik"),
   n.bandwidth = 50,
   bandwidth = NULL
 )
@@ -14,13 +14,15 @@ BandwidthGridSearch(
 \arguments{
 \item{fit}{a fitted \code{semiBRM} object.}
 
-\item{criterion}{\code{"McF.R2"}, \code{"accuracy"}, or \code{"precision"}.
-McFadden's pseudo R-squared uses the trimmed sample in both the model
-and the null log-likelihood. Accuracy and precision are computed from a
-0.5 threshold on a table that always has classes 0 and 1.}
+\item{criterion}{\code{"McF.R2"}, \code{"accuracy"}, \code{"precision"}, or
+\code{"loo.logLik"}. McFadden's pseudo R-squared uses the trimmed sample
+in both the model and the null log-likelihood. Accuracy and precision
+are computed from a 0.5 threshold on a table that always has classes 0
+and 1. \code{"loo.logLik"} is the trimmed leave-one-out log-likelihood
+and is the criterion used by \code{\link{select_bandwidth}}.}
 
-\item{n.bandwidth}{size of the random grid. Ignored when \code{bandwidth}
-is supplied.}
+\item{n.bandwidth}{size of the log-spaced grid. Ignored when
+\code{bandwidth} is supplied.}
 
 \item{bandwidth}{optional numeric vector of bandwidths to score.}
 }
@@ -29,10 +31,12 @@ A list with \code{bandwidth.best}, \code{criterion.value},
 \code{criterion}, and the scoreboard \code{bandwidth}.
 }
 \description{
-Scores a grid of bandwidths by in-sample leave-one-out fit. The default
-grid is \code{n.bandwidth} draws from \eqn{[h_0/3, 3 h_0]}, where
-\eqn{h_0} is the Silverman \eqn{n^{-1/5}} bandwidth. Pass \code{bandwidth}
-to score a fixed grid of any length.
+Scores a grid of bandwidths by in-sample leave-one-out fit on the trimmed
+sample. The default grid is \code{n.bandwidth} log-spaced points on
+\eqn{[h_0/3, 3 h_0]}, where \eqn{h_0} is the Silverman \eqn{n^{-1/5}}
+bandwidth. Pass \code{bandwidth} to score a fixed grid of any length.
+This chooses a bandwidth for the link. It does not replace the estimation
+exponent \code{r}.
 }
 \examples{
 set.seed(1)

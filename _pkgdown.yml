@@ -48,6 +48,7 @@ reference:
   - title: Bandwidth Selection
     desc: Kernel bandwidths and the leave-one-out Gaussian smoother.
     contents:
+      - select_bandwidth
       - BandwidthGridSearch
       - GaussianNadarayaWatsonEstimator
   - title: Tidy & Ecosystem Integration

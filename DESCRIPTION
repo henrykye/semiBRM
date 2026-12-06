@@ -9,7 +9,7 @@ Description: Semiparametric single-index estimation for binary responses
     scores, a conditional-centered asymptotic variance, marginal effects, and
     a 'glm'-style interface. Computation uses 'Rcpp' with optional 'OpenMP'
     multithreading.
-URL: https://github.com/henrykye/semiBRM
+URL: https://henrykye.com/semiBRM/, https://github.com/henrykye/semiBRM
 BugReports: https://github.com/henrykye/semiBRM/issues
 License: MIT + file LICENSE
 Encoding: UTF-8

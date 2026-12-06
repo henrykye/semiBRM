@@ -33,6 +33,7 @@ respects \code{OMP_THREAD_LIMIT} and \code{_R_CHECK_LIMIT_CORES_}.
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://henrykye.com/semiBRM/}
   \item \url{https://github.com/henrykye/semiBRM}
   \item Report bugs at \url{https://github.com/henrykye/semiBRM/issues}
 }
